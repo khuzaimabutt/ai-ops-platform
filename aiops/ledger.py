@@ -125,8 +125,12 @@ class Ledger:
         return did, c["contact_email"]
 
 
-def seed(db: DB) -> Ledger:
-    """Books that match the story told in the documents."""
+def seed(db: DB, only_if_empty: bool = False) -> Ledger:
+    """Books that match the story told in the documents. With only_if_empty, an existing database is left alone (so data survives a restart)."""
+    if only_if_empty:
+        has = db.one("SELECT name FROM sqlite_master WHERE type='table' AND name='customers'")
+        if has and db.one("SELECT 1 AS x FROM customers LIMIT 1"):
+            return Ledger(db)
     for t in ("customers", "invoices", "payments", "credit_memos", "vendor_bills", "drafts"):
         db.run(f"DROP TABLE IF EXISTS {t}")
     led = Ledger(db)

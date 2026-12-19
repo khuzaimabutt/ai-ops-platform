@@ -116,7 +116,7 @@ class Agent:
             self.db.run(f"DROP TABLE IF EXISTS {t}")
         self.ledger = seed(self.db)
         self.create_tables()
-        self.audit.__init__(self.db)
+        self.audit.restart()
         self.audit.log("system", "demo_reset")
 
     def log_call(self, kind: str, actor: str, ms: int, cost: float | None, cached: bool) -> None:

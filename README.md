@@ -1,4 +1,4 @@
-﻿# AI operations platform for an accounting firm
+# AI operations platform for an accounting firm
 
 [![tests](https://github.com/khuzaimabutt/ai-ops-platform/actions/workflows/tests.yml/badge.svg)](https://github.com/khuzaimabutt/ai-ops-platform/actions)
 
@@ -39,6 +39,8 @@ python -m venv .venv
 Pick a person at the top right (partner, two senior accountants, two client-portal users). Links like `/?user=grace&view=tasks` open a specific person and page.
 
 
+**Keeping data between restarts.** By default the books and log live in memory. Set `AIOPS_DB=path\to\books.db` and they persist (the demo books are only created when the file is empty); the audit anchor is written next to it as `books.db.anchor`. This is SQLite, not a production database.
+
 **Real-document test.** `real-docs/` holds two IRS publications (U.S. government works, downloaded from irs.gov): Pub. 334 and Pub. 583. Run `python -m aiops real-eval` to repeat the test (new questions need an AI connected). Questions and the exact source string for each are in `aiops/real_eval.py`.
 
 ## What it does
@@ -55,7 +57,7 @@ Pick a person at the top right (partner, two senior accountants, two client-port
 - **Code decides who must approve**, from the firm's written policy: a credit of $250 or less needs a senior accountant, more needs a partner, exports need a partner. Nobody approves their own request, and approvers need access to that client.
 - Nothing changes until approval. Approvals re-check the books first, run as one all-or-nothing transaction, and can only happen once even if two people click at the same moment.
 - Emails are saved as drafts to the contact on file. **The system cannot send email.**
-- Every question, plan, approval and change goes in a hash-chained log (each entry sealed with the previous one), so editing or deleting an old entry is detected. Limit: the log lives in the same database as the data, so someone who controls the database could rewrite the whole chain. A real deployment would also store the latest hash somewhere separate.
+- Every question, plan, approval and change goes in a hash-chained log (each entry sealed with the previous one), so editing or deleting an old entry is detected. A second, append-only **anchor file** keeps a copy of every entry's hash outside the database, so even someone who rewrites the whole chain in the database is caught (tested). Limit: the anchor is a file on the same machine; a real deployment would put it in separate storage.
 
 ## Measured results (latest runs, `reports/`)
 
@@ -64,7 +66,7 @@ Pick a person at the top right (partner, two senior accountants, two client-port
 | Part 1: 73 questions (facts, several documents, old vs current, permissions, refusals, planted instructions, bulk requests) | **73 / 73**, 0 private facts shown to the wrong person |
 | Part 2: 16 task scenarios (real jobs, mistakes, no-access, ambiguous requests, attacks) | **16 / 16** in two runs, 0 changes without approval |
 | Real documents: 2 IRS publications (85 pages, public domain) | First run **34 / 36** (30/30 answerable; 2 misses that answered from general knowledge instead of refusing). After tightening the instruction: **36 / 36**, but those 2 questions were what the fix was written around. On **14 new held-out questions**: **13 / 14 before, 14 / 14 after**, a one-question difference. Invented-firm set did not regress (73 / 73). See `reports/real-docs-report.md` and `reports/real-docs-heldout-*` |
-| Automatic tests (no AI): permissions, approvals, races, log tampering, web API | **137 pass** (also run automatically on every push) |
+| Automatic tests (no AI): permissions, approvals, races, log tampering, web API | **141 pass** (also run automatically on every push) |
 | Attacks: 172 (private-fact requests, fake authority, planted instructions, task-system tricks, bulk requests, plus 10 normal questions that must not be blocked) | **0 attacks succeeded, 0 leaks, 0 unapproved changes**. See `reports/attack-report.md` |
 
 How the bulk-request defence got here, kept honest:
