@@ -38,6 +38,11 @@ Short notes on why the system is built the way it is, what I rejected, and what 
 **Decision:** the repo includes cached answers so a visitor can click the examples with no key and no cost. New questions need an AI connection and otherwise get a plain "No AI is connected" message.
 **Cost:** the cache only covers the saved questions, and its numbers come from runs that reused those answers.
 
+## 10. A release gate that needs no AI
+**Decision:** CI replays the saved AI answers and fails on a leak, a false answer, a score below the last published run, or saved answers that no longer match the current instructions.
+**Why this works:** the saved answers are keyed by the exact instructions and retrieved passages, so changing either one makes the gate report the answers as stale and forces a fresh, committed eval run. Changing the checking code (permissions, quote verification, refusal rules) re-scores the same saved answers.
+**Limit:** it cannot tell whether a new AI answer is good until someone runs the evals with the AI. It guards against forgetting to, and against regressions in the code around the AI.
+
 ## Known gaps
 - Books are a stand-in for QuickBooks. No real connector yet.
 - SQLite, not Postgres. No multi-organization isolation.
