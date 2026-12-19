@@ -1,4 +1,7 @@
-# AI operations platform for an accounting firm
+﻿# AI operations platform for an accounting firm
+
+![Demo: a quoted answer, a client blocked from partner-only files, and the results page](docs/demo.gif)
+
 
 An assistant that answers from a firm's files **and** does back-office work, with a person approving anything risky. Built and tested on a **fictional** firm: 17 invented documents, 3 invented clients, a stand-in set of books. No real client data anywhere.
 
@@ -53,7 +56,7 @@ Two early failures are kept in the history on purpose: the AI once second-guesse
 - The AI's wording changes between runs. The API backend (`--llm api`) is covered by a stub test only; development used the Claude Code login.
 
 ## Layout
-`aiops/answer.py` answers and verifies · `agent.py` plans, validates, approves, executes · `policy.py` who may ask and approve · `ledger.py` the books · `audit.py` the log · `index.py` search with permissions · `server.py` and `web/` the website · `evals.py`, `agent_eval.py` the tests · `tests/` automatic tests.
+`aiops/answer.py` answers and verifies Â· `agent.py` plans, validates, approves, executes Â· `policy.py` who may ask and approve Â· `ledger.py` the books Â· `audit.py` the log Â· `index.py` search with permissions Â· `server.py` and `web/` the website Â· `evals.py`, `agent_eval.py` the tests Â· `tests/` automatic tests.
 
 
 ## Sign-in and deployment
