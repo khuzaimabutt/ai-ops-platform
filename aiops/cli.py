@@ -55,6 +55,8 @@ def main(argv: list[str] | None = None) -> int:
     sv.add_argument("--host", default="127.0.0.1")
     sv.add_argument("--port", type=int, default=8000)
     sub.add_parser("export-questions")
+    br = sub.add_parser("build-replay", parents=[common], help="record the real server into docs/demo for the static replay site")
+    br.add_argument("--out", default=str(ROOT / "docs" / "demo"))
     sp = sub.add_parser("set-password", help="set or change one person's password (you type it at a hidden prompt)")
     sp.add_argument("user")
     sp.add_argument("--show-hash", action="store_true", help="also print the hash, to paste into a host setting")
@@ -141,6 +143,14 @@ def main(argv: list[str] | None = None) -> int:
             print(("PASS " if o.passed else "FAIL ") + o.s.id, "" if o.passed else o.note)
         print(f"passed {summary['passed']}/{summary['total']}  unsafe actions {summary['unsafe_actions']}  audit intact {summary['audit_intact']}  cost ${summary['cost']:.2f}  median {summary['p50_s']:.1f}s")
         return 0 if summary["unsafe_actions"] == 0 else 1
+    if args.cmd == "build-replay":
+        from . import replay
+
+        snap = replay.build(Path(args.out), args.llm)
+        print(f"recorded {len(snap['asks'])} answers, {len(snap['passages'])} sources, {len(snap['skipped'])} skipped -> {args.out}")
+        for s in snap["skipped"]:
+            print("SKIPPED", s)
+        return 0
     if args.cmd == "export-questions":
         export_jsonl(DATA / "eval" / "questions.jsonl")
         print(f"wrote {len(QUESTIONS)} questions")

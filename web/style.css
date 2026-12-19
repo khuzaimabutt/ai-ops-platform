@@ -79,3 +79,6 @@ th { color: var(--muted); font-weight: 600; font-size: 13px; background: #fafbfc
 .login input{display:block;width:100%;margin-top:6px;padding:9px 10px;font:inherit;border:1px solid #b9c0cc;border-radius:6px}
 .login button{margin-top:18px}
 .login{max-width:380px;margin:40px auto}
+
+.replaybar { background: #fff7e0; color: #5b4300; border-bottom: 1px solid #e8d38a; padding: 8px 16px; font-size: 14px; line-height: 1.4; }
+.replaybar a { color: inherit; font-weight: 600; }

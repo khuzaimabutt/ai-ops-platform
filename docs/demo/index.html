@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Harlow &amp; Pine · AI Operations (recorded replay)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="replaybar" role="note"><b>Recorded replay.</b> This is a recording of a real run on invented data, with no server behind it. The example buttons work and you can switch user. Anything that changes data is switched off. <a href="https://github.com/khuzaimabutt/ai-ops-platform">Code, tests and results on GitHub</a>.</div>
+  <header class="top">
+    <div class="brand"><span class="mark">H&amp;P</span><div><strong>Harlow &amp; Pine</strong><small>AI operations</small></div><span class="badge demo">Fictional firm · demo data</span></div>
+    <div class="who">
+      <label for="user">Signed in as</label>
+      <select id="user" aria-label="Demo user"></select>
+      <span id="whoami"></span>
+      <button id="reset" class="ghost" hidden>Reset demo</button>
+      <button id="logout" class="ghost" hidden>Sign out</button>
+    </div>
+  </header>
+  <div class="layout">
+    <nav id="nav" aria-label="Sections"></nav>
+    <main id="main" tabindex="-1"></main>
+  </div>
+  <aside id="drawer" class="drawer" hidden aria-label="Source passage"></aside>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script src="replay.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

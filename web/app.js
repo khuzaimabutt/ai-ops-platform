@@ -20,6 +20,7 @@ const params = new URLSearchParams(location.search); // ?user=grace&view=tasks o
 const state = { users: [], me: null, view: params.get('view') || localStorage.getItem('view') || 'ask', userId: params.get('user') || localStorage.getItem('user') || 'leila', pending: 0, ledgerTab: params.get('client') || 'C01' };
 
 async function api(path, body) {
+  if (window.AIOPS_REPLAY) return window.AIOPS_REPLAY(path, body, state.userId); // the static replay answers from a recording
   const res = await fetch(path, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', 'X-Demo-User': state.userId }, body: body ? JSON.stringify(body) : undefined });
   let data = null;
   try { data = await res.json(); } catch { /* empty body */ }
@@ -180,7 +181,7 @@ async function viewTasks() {
   go.addEventListener('click', submit);
   box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) submit(); });
   const tasks = await api('/api/tasks');
-  list.append(tasks.length ? tasks.map(taskCard) : h('div', { class: 'empty', text: 'No tasks yet. Try one of the examples above.' }));
+  list.append(...(tasks.length ? tasks.map(taskCard) : [h('div', { class: 'empty', text: 'No tasks yet. Try one of the examples above.' })]));
   return h('div', {},
     h('h1', { text: 'Ask it to do something' }),
     h('p', { class: 'sub', text: 'It proposes steps and shows its evidence. Nothing changes the books until the right person approves, and the system never sends email.' }),
