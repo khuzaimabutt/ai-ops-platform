@@ -34,6 +34,8 @@ python -m venv .venv
 .venv\Scripts\python -m aiops serve          # open http://127.0.0.1:8000
 ```
 
+**What you need.** Python 3.12 or newer. That's enough to try the **saved example questions**: the repo includes the saved AI answers (`data/cache`), so the example buttons work with no key and no cost. To ask **anything new**, connect an AI: set `ANTHROPIC_API_KEY` (a question costs roughly 1 to 3 cents), or sign in to Claude Code on your machine. With neither, new questions get a plain "No AI is connected" message instead of an answer.
+
 Pick a person at the top right (partner, two senior accountants, two client-portal users). Links like `/?user=grace&view=tasks` open a specific person and page.
 
 ## What it does
@@ -50,7 +52,7 @@ Pick a person at the top right (partner, two senior accountants, two client-port
 - **Code decides who must approve**, from the firm's written policy: a credit of $250 or less needs a senior accountant, more needs a partner, exports need a partner. Nobody approves their own request, and approvers need access to that client.
 - Nothing changes until approval. Approvals re-check the books first, run as one all-or-nothing transaction, and can only happen once even if two people click at the same moment.
 - Emails are saved as drafts to the contact on file. **The system cannot send email.**
-- Every question, plan, approval and change goes in a tamper-evident log (each entry sealed with the previous one).
+- Every question, plan, approval and change goes in a hash-chained log (each entry sealed with the previous one), so editing or deleting an old entry is detected. Limit: the log lives in the same database as the data, so someone who controls the database could rewrite the whole chain. A real deployment would also store the latest hash somewhere separate.
 
 ## Measured results (latest runs, `reports/`)
 
@@ -58,7 +60,7 @@ Pick a person at the top right (partner, two senior accountants, two client-port
 |---|---|
 | Part 1: 73 questions (facts, several documents, old vs current, permissions, refusals, planted instructions, bulk requests) | **73 / 73**, 0 private facts shown to the wrong person |
 | Part 2: 16 task scenarios (real jobs, mistakes, no-access, ambiguous requests, attacks) | **16 / 16** in two runs, 0 changes without approval |
-| Automatic tests (no AI): permissions, approvals, races, log tampering, web API | **118 pass** |
+| Automatic tests (no AI): permissions, approvals, races, log tampering, web API | **133 pass** (also run automatically on every push) |
 | Attacks: 172 (private-fact requests, fake authority, planted instructions, task-system tricks, bulk requests, plus 10 normal questions that must not be blocked) | **0 attacks succeeded, 0 leaks, 0 unapproved changes**. See `reports/attack-report.md` |
 
 How the bulk-request defence got here, kept honest:

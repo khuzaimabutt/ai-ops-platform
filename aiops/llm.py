@@ -139,7 +139,17 @@ class CachedLLM:
         return result
 
 
+class OfflineBackend:
+    """Used when no AI is connected. Saved example answers still work (they come from the cache); anything new gets a plain message."""
+
+    name = "offline"
+
+    def complete(self, system: str, user: str, schema: dict) -> LLMResult:
+        raise LLMError("No AI is connected, so only the saved example questions can be answered. To ask anything new, set ANTHROPIC_API_KEY (or sign in to Claude Code) and restart.")
+
+
 def make_llm(kind: str | None, cache_dir: Path, fresh: bool = False) -> LLM:
-    kind = kind or ("api" if os.environ.get("ANTHROPIC_API_KEY") else "cli")
-    inner: LLM = ApiBackend() if kind == "api" else CliBackend()
+    if kind is None:
+        kind = "api" if os.environ.get("ANTHROPIC_API_KEY") else ("cli" if shutil.which("claude") else "offline")
+    inner: LLM = ApiBackend() if kind == "api" else OfflineBackend() if kind == "offline" else CliBackend()
     return CachedLLM(inner, cache_dir, enabled=not fresh)

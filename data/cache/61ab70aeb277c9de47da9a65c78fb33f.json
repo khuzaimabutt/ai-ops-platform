@@ -1,0 +1,1 @@
+{"data": {"status": "answered", "answer": "Credit card payments carry a 3% processing fee. ACH bank transfer is the preferred way to pay.", "citations": [{"passage": "S1", "quote": "Credit card payments carry a 3% processing fee."}, {"passage": "S1", "quote": "ACH bank transfer is preferred."}]}, "model": "claude-opus-5-5", "ms": 3894, "cost_usd": 0.0144872}
