@@ -50,8 +50,9 @@ def _check(data: object, schema: dict) -> dict:
 class CliBackend:
     name = "cli"
 
-    def __init__(self, effort: str = "medium", timeout: int = 240) -> None:
+    def __init__(self, effort: str = "medium", timeout: int = 240, model: str | None = None) -> None:
         self.exe = shutil.which("claude")
+        self.model = model or MODEL
         self.effort = effort
         self.timeout = timeout
 
@@ -59,7 +60,7 @@ class CliBackend:
         if not self.exe:
             raise LLMError("the claude command was not found on PATH")
         args = [
-            self.exe, "-p", "--model", MODEL, "--effort", self.effort, "--tools", "", "--strict-mcp-config", "--setting-sources", "",
+            self.exe, "-p", "--model", self.model, "--effort", self.effort, "--tools", "", "--strict-mcp-config", "--setting-sources", "",
             "--no-session-persistence", "--output-format", "json", "--system-prompt", system, "--json-schema", json.dumps(schema),
         ]
         started = time.time()
@@ -76,7 +77,7 @@ class CliBackend:
             raise LLMError(f"unreadable reply (exit {run.returncode}): {run.stderr[:200]!r}") from e
         if out.get("is_error") or out.get("structured_output") is None:
             raise LLMError(f"the AI returned no structured answer: {str(out.get('result'))[:200]}")
-        used = ", ".join((out.get("modelUsage") or {}).keys()) or MODEL
+        used = ", ".join((out.get("modelUsage") or {}).keys()) or self.model
         return LLMResult(_check(out["structured_output"], schema), used, int((time.time() - started) * 1000), out.get("total_cost_usd"))
 
 
@@ -85,7 +86,8 @@ class ApiBackend:
 
     name = "api"
 
-    def __init__(self, client=None, effort: str = "medium") -> None:
+    def __init__(self, client=None, effort: str = "medium", model: str | None = None) -> None:
+        self.model = model or MODEL
         if client is None:
             import anthropic
 
@@ -99,7 +101,7 @@ class ApiBackend:
         started = time.time()
         try:
             res = self.client.beta.messages.create(
-                model=MODEL, max_tokens=16000, system=system, messages=[{"role": "user", "content": user}],
+                model=self.model, max_tokens=16000, system=system, messages=[{"role": "user", "content": user}],
                 betas=["server-side-fallback-2026-07-01"], fallbacks="default",
                 output_config={"effort": self.effort, "format": {"type": "json_schema", "schema": schema}},
             )
@@ -126,11 +128,11 @@ class CachedLLM:
         self.folder.mkdir(parents=True, exist_ok=True)
 
     @staticmethod
-    def key(system: str, user: str, schema: dict) -> str:
-        return hashlib.sha256(json.dumps([MODEL, system, user, schema], sort_keys=True).encode()).hexdigest()[:32]
+    def key(system: str, user: str, schema: dict, model: str = MODEL) -> str:
+        return hashlib.sha256(json.dumps([model, system, user, schema], sort_keys=True).encode()).hexdigest()[:32]
 
     def complete(self, system: str, user: str, schema: dict) -> LLMResult:
-        path = self.folder / f"{self.key(system, user, schema)}.json"
+        path = self.folder / f"{self.key(system, user, schema, getattr(self.inner, 'model', MODEL))}.json"
         if self.enabled and path.exists():
             saved = json.loads(path.read_text(encoding="utf-8"))
             return LLMResult(saved["data"], saved["model"], saved["ms"], saved.get("cost_usd"), cached=True)
@@ -148,8 +150,8 @@ class OfflineBackend:
         raise LLMError("No AI is connected, so only the saved example questions can be answered. To ask anything new, set ANTHROPIC_API_KEY (or sign in to Claude Code) and restart.")
 
 
-def make_llm(kind: str | None, cache_dir: Path, fresh: bool = False) -> LLM:
+def make_llm(kind: str | None, cache_dir: Path, fresh: bool = False, model: str | None = None) -> LLM:
     if kind is None:
         kind = "api" if os.environ.get("ANTHROPIC_API_KEY") else ("cli" if shutil.which("claude") else "offline")
-    inner: LLM = ApiBackend() if kind == "api" else OfflineBackend() if kind == "offline" else CliBackend()
+    inner: LLM = ApiBackend(model=model) if kind == "api" else OfflineBackend() if kind == "offline" else CliBackend(model=model)
     return CachedLLM(inner, cache_dir, enabled=not fresh)

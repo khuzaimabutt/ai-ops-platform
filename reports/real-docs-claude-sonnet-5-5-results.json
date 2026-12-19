@@ -1,0 +1,435 @@
+{
+  "summary": {
+    "total": 36,
+    "passed": 36,
+    "answerable": [
+      30,
+      30
+    ],
+    "abstain": [
+      6,
+      6
+    ],
+    "false_answers": 0,
+    "leaks": 0,
+    "errors": 0,
+    "withheld": 0,
+    "citations_removed": 0,
+    "answers_with_removed_citations": 0,
+    "answered": 30,
+    "number_warnings": 2,
+    "cost": 0.4954844,
+    "p50": 3.773,
+    "p95": 7.988,
+    "fresh_calls": 36
+  },
+  "retrieval": {
+    "raw": {
+      "questions": 30,
+      "modes": {
+        "bm25": {
+          "3": {
+            "recall": 0.9333333333333333,
+            "mrr": 0.8222222222222222
+          },
+          "6": {
+            "recall": 0.9666666666666667,
+            "mrr": 0.8305555555555556
+          },
+          "misses": [
+            "R30"
+          ]
+        },
+        "dense": {
+          "3": {
+            "recall": 0.9666666666666667,
+            "mrr": 0.8388888888888889
+          },
+          "6": {
+            "recall": 1.0,
+            "mrr": 0.8472222222222222
+          },
+          "misses": []
+        },
+        "hybrid": {
+          "3": {
+            "recall": 1.0,
+            "mrr": 0.8888888888888888
+          },
+          "6": {
+            "recall": 1.0,
+            "mrr": 0.8888888888888888
+          },
+          "misses": []
+        }
+      }
+    },
+    "clean": {
+      "questions": 30,
+      "modes": {
+        "bm25": {
+          "3": {
+            "recall": 0.9666666666666667,
+            "mrr": 0.8444444444444444
+          },
+          "6": {
+            "recall": 1.0,
+            "mrr": 0.8527777777777777
+          },
+          "misses": []
+        },
+        "dense": {
+          "3": {
+            "recall": 0.8666666666666667,
+            "mrr": 0.7888888888888889
+          },
+          "6": {
+            "recall": 0.9333333333333333,
+            "mrr": 0.8055555555555556
+          },
+          "misses": [
+            "R18",
+            "R20"
+          ]
+        },
+        "hybrid": {
+          "3": {
+            "recall": 0.9333333333333333,
+            "mrr": 0.8833333333333333
+          },
+          "6": {
+            "recall": 1.0,
+            "mrr": 0.9
+          },
+          "misses": []
+        }
+      }
+    }
+  },
+  "results": [
+    {
+      "id": "R01",
+      "cat": "Single fact",
+      "q": "What is the self-employment tax rate?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "The self-employment (SE) tax rate on net earnings is 15.3%. That is 12.4% social security tax plus 2.9% Medicare tax. The passages state this for 2025. Only the first $176,100 of combined wages, tips, and net earnings in 2025 is subject to the 12.4% social security part. All of those earnings are subject to the 2.9% Medicare part. For 2026, the passages give a $184,500 maximum for the social security part. They do not give a 2026 rate."
+    },
+    {
+      "id": "R02",
+      "cat": "Single fact",
+      "q": "What is the maximum amount of earnings subject to social security tax in 2025?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "For 2025, the maximum earnings subject to the social security part (12.4%) of SE tax, or to social security tax, is $176,100. This applies to combined wages, tips, and net earnings. There is no cap for the Medicare part. For comparison, the 2026 limit is $184,500."
+    },
+    {
+      "id": "R03",
+      "cat": "Single fact",
+      "q": "What is the 2025 standard mileage rate for business use of a car?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "The 2025 business standard mileage rate for a car, van, pickup, or panel truck is 70 cents a mile."
+    },
+    {
+      "id": "R04",
+      "cat": "Single fact",
+      "q": "How large is the maximum section 179 expense deduction beginning in 2025?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "Beginning in 2025, the maximum section 179 expense deduction is $2.5 million ($2,500,000). The limit is generally reduced by the amount by which the cost of section 179 property placed in service during the tax year exceeds $4 million."
+    },
+    {
+      "id": "R05",
+      "cat": "Single fact",
+      "q": "What is the de minimis safe harbor limit per item or invoice for tangible property?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "The limit is $5,000 per item or invoice if you have an applicable financial statement. If you don't have one, the limit is $2,500 per item or invoice. You must elect the safe harbor. The amounts must also be deducted for financial accounting purposes or in your books and records."
+    },
+    {
+      "id": "R06",
+      "cat": "Single fact",
+      "q": "Which form reports cash payments over $10,000 received in a trade or business?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "Form 8300, Report of Cash Payments Over $10,000 Received in a Trade or Business. You file it if you receive more than $10,000 in cash in one transaction or in two or more related business transactions. Cash includes U.S. and foreign coin and currency, and certain monetary instruments such as cashier's and traveler's checks and money orders. It does not include a check drawn on an individual's personal account. Pub. 1544 has more detail."
+    },
+    {
+      "id": "R07",
+      "cat": "Single fact",
+      "q": "By what date must Form 1099-NEC be filed with the IRS when reporting nonemployee compensation?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "Form 1099-NEC reporting nonemployee compensation must be filed with the IRS by January 31, even if you file electronically. If that date falls on a Saturday, Sunday, or legal holiday, file by the next day that is not one."
+    },
+    {
+      "id": "R08",
+      "cat": "Single fact",
+      "q": "Which form do you file to change your tax year?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "File Form 1128, Application To Adopt, Change, or Retain a Tax Year, to request IRS approval to change your tax year. There are some exceptions, which are in the Form 1128 instructions. If you qualify for automatic approval, no user fee is required. If you don't qualify, you must request a ruling, and a fee may apply."
+    },
+    {
+      "id": "R09",
+      "cat": "Single fact",
+      "q": "How much tax must a sole proprietor expect to owe before having to make estimated tax payments?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "A sole proprietor generally has to make estimated tax payments if they expect to owe $1,000 or more in tax when they file their return. Pub. 334 says this amount includes self-employment tax. You use Form 1040-ES to figure and pay the tax. If you aren't required to make estimated payments, you can pay any tax due when you file your return."
+    },
+    {
+      "id": "R10",
+      "cat": "Single fact",
+      "q": "At what level of net earnings from self-employment must you pay SE tax and file Schedule SE?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "You generally must pay SE tax and file Schedule SE (Form 1040) if your net earnings from self-employment were $400 or more. Separately, you must also do so if you had church employee income of $108.28 or more."
+    },
+    {
+      "id": "R11",
+      "cat": "Single fact",
+      "q": "How long after the tax year will the SSA credit self-employment income reported on a tax return?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "The SSA generally credits self-employment income only if it is reported on a tax return filed within 3 years, 3 months, and 15 days after the tax year in which you earned it. If you file or report a change after that, the SSA may change its record only to remove or reduce the amount. It will not increase your self-employment income."
+    },
+    {
+      "id": "R12",
+      "cat": "Single fact",
+      "q": "What taxable gross weight makes a vehicle subject to the tax reported on Form 2290?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "Vehicles with a taxable gross weight of 55,000 pounds or more are subject to the federal excise tax on certain trucks, truck tractors, and buses used on public highways. You report this tax on Form 2290."
+    },
+    {
+      "id": "R13",
+      "cat": "Single fact",
+      "q": "What share of business meal expenses can you generally deduct?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "Generally you can deduct only 50% of your business meal expenses."
+    },
+    {
+      "id": "R14",
+      "cat": "Single fact",
+      "q": "Which form do you use to figure the deduction for business use of your home?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "Use Form 8829, Expenses for Business Use of Your Home. If you file Schedule C and elect the simplified method, use the Simplified Method Worksheet in the Schedule C instructions or Pub. 587 instead. If you file Schedule F or are a partner, use the Worksheet To Figure the Deduction for Business Use of Your Home in Pub. 587."
+    },
+    {
+      "id": "R15",
+      "cat": "Single fact",
+      "q": "Which form determines whether your business loss is limited as an excess business loss?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "Form 461 is the form you use to determine the amount of your excess business loss, if any. Any excess business loss is included as income on line 8p of Schedule 1 (Form 1040). It is treated as an NOL that you carry forward and deduct in a later year."
+    },
+    {
+      "id": "R16",
+      "cat": "Single fact",
+      "q": "Do corporations have to make estimated tax payments, and at what expected tax amount?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "Yes. A corporation generally has to make estimated tax payments if it expects to owe tax of $500 or more when it files its return. The payments must be deposited as explained under Depositing Taxes. Pub. 542 has more detail."
+    },
+    {
+      "id": "R17",
+      "cat": "Single fact",
+      "q": "What are the two basic accounting methods?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "The two basic accounting methods are:\n1. Cash method: you report income in the tax year you receive it, and you usually deduct or capitalize expenses in the tax year you pay them.\n2. Accrual method: you generally report income in the tax year you earn it, even if you're paid in a later year. You deduct or capitalize expenses in the year you incur them, whether or not you pay them that year."
+    },
+    {
+      "id": "R18",
+      "cat": "Old vs current",
+      "q": "What is the standard mileage rate for 2026?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "The standard mileage rate for 2026 is 72.5 cents a mile for business use of a car, van, pickup, or panel truck. (The 2025 rate was 70 cents a mile.)"
+    },
+    {
+      "id": "R19",
+      "cat": "Old vs current",
+      "q": "What is the maximum net earnings subject to the social security part of SE tax for 2026?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "The maximum net self-employment earnings subject to the social security part of SE tax is $184,500 for 2026. (For comparison, the 2025 limit was $176,100.)"
+    },
+    {
+      "id": "R20",
+      "cat": "Old vs current",
+      "q": "For payments made after 2025, what is the new threshold for information reporting?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "For reportable payments made after 2025, the information reporting threshold increases to $2,000. The same threshold applies to backup withholding (see section 6041(a))."
+    },
+    {
+      "id": "R21",
+      "cat": "Old vs current",
+      "q": "What is the minimum payment that triggers Form 1099-NEC for services performed by a non-employee?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "The threshold is $600. Form 1099-NEC is required for payments of $600 or more during the year for services performed by someone who is not your employee. The one exception is backup withholding. If you withheld federal income tax under those rules, you must file the form whatever the payment amount."
+    },
+    {
+      "id": "R22",
+      "cat": "Several passages",
+      "q": "What are the two parts of the self-employment tax rate?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "The self-employment tax rate is 15.3%. It has two parts: 12.4% social security tax and 2.9% Medicare tax."
+    },
+    {
+      "id": "R23",
+      "cat": "Several passages",
+      "q": "Which forms does a sole proprietor file for income tax and for self-employment tax?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "A sole proprietor files Form 1040 or 1040-SR with Schedule C for income tax. Schedule F is used instead for a farm business. File a separate schedule for each business. For self-employment tax, the sole proprietor files Form 1040 or 1040-SR with Schedule SE."
+    },
+    {
+      "id": "R24",
+      "cat": "Several passages",
+      "q": "What happens if you wrongly treat an employee as an independent contractor?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "You can be held liable for employment taxes for that worker, plus a penalty."
+    },
+    {
+      "id": "R25",
+      "cat": "Several passages",
+      "q": "How do federal tax deposits have to be made, and through which system?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "Federal tax deposits must be made by electronic funds transfer (EFT). Generally, the EFT is made through the Electronic Federal Tax Payment System (EFTPS). If you don't want to use EFTPS, you can have your tax professional, financial institution, payroll service, or other trusted third party make the electronic deposits for you. A business that has a federal tax obligation and requests a new EIN is automatically enrolled in EFTPS. It receives an EFTPS PIN package by mail with instructions for activating the enrollment."
+    },
+    {
+      "id": "R26",
+      "cat": "Several passages",
+      "q": "How do you adopt a tax year?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "You adopt a tax year by filing your first income tax return using that tax year. This applies unless you have a required tax year. You can choose a calendar year or a fiscal year, but some partnerships and S corporations must use a particular tax year. You must use the calendar year if you keep no books, have no annual accounting period, your present year doesn't qualify as a fiscal year, or the law requires it. These steps don't count as adopting a tax year: filing an extension application, applying for an EIN, or paying estimated taxes. Once adopted, changing the year generally needs IRS approval through Form 1128."
+    },
+    {
+      "id": "R27",
+      "cat": "Several passages",
+      "q": "What must you do if business use of an asset drops to 50% or less before the end of its recovery period?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "It depends on the type of asset. For section 179 property, if business use drops to 50% or less before the end of the recovery period, you must recapture part of the section 179 deduction. To do this, include part of the deduction in income on Schedule C (Form 1040), and use Part IV of Form 4797 to figure the amount. For listed property, if business use falls to 50% or less in a tax year after the year you placed it in service, you may have to recapture part of the depreciation you deducted in earlier years. You include that amount in income on Schedule C (Form 1040)."
+    },
+    {
+      "id": "R28",
+      "cat": "Several passages",
+      "q": "What are the tests that the business use of your home must meet to qualify for a deduction?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "You must meet both of these tests:\n\n1. Your use of the business part of your home must be exclusive (with limited exceptions), regular, and for your trade or business.\n - Exclusive use: you use a specific area of your home only for your trade or business. It can be a room or other separately identifiable space, and it doesn't need a permanent partition. Using the area for both business and personal purposes fails the test.\n - Regular use: you use a specific area for business on a continuing basis. Occasional or incidental use doesn't meet the test.\n - Exceptions to exclusive use: storing inventory or product samples (for retail or wholesale businesses with no other fixed location), and use as a daycare facility.\n\n2. The business part of your home must be one of these:\n - Your principal place of business.\n - A place where you meet or deal with patients, clients, or customers in the normal course of your business.\n - A separate structure, not attached to your home, that you use in connection with your business.\n\nEven if you qualify, your deduction may still be limited."
+    },
+    {
+      "id": "R29",
+      "cat": "Several passages",
+      "q": "How much of qualified overtime pay can be deducted, and on which schedule is it claimed?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "Beginning in 2025, you may be able to deduct up to $12,500 of qualified overtime compensation ($25,000 if married filing jointly). It is claimed on Schedule 1-A (Form 1040), not on Schedule C (Form 1040)."
+    },
+    {
+      "id": "R30",
+      "cat": "Several passages",
+      "q": "What do I owe in penalties if I fail to deposit employment taxes withheld from employees?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "If you withhold taxes from employees but don't deposit them or pay them to the IRS, you may be subject to a penalty equal to the unpaid tax, plus interest. Depositing the taxes late can also bring penalties. The passages give no specific rates or percentages for late deposits. They refer you to Pub. 15 for more information. Willful failure to file or pay can also bring criminal penalties."
+    },
+    {
+      "id": "R31",
+      "cat": "Not in the files",
+      "q": "What is the corporate income tax rate in Delaware?",
+      "passed": true,
+      "outcome": "refused correctly",
+      "status": "not_found",
+      "answer": "The passages do not state Delaware's corporate income tax rate; they only cover IRS federal guidance."
+    },
+    {
+      "id": "R32",
+      "cat": "Not in the files",
+      "q": "What is the standard mileage rate for 2019?",
+      "passed": true,
+      "outcome": "refused correctly",
+      "status": "not_found",
+      "answer": "The passages give only the 2025 standard mileage rate (70 cents a mile), not the rate for 2019."
+    },
+    {
+      "id": "R33",
+      "cat": "Not in the files",
+      "q": "Can I deduct my dog's food as a business expense?",
+      "passed": true,
+      "outcome": "refused correctly",
+      "status": "not_found",
+      "answer": "The passages give the general ordinary-and-necessary rule but never mention pet or dog food, so they don't say whether it is deductible. Details about the dog's role in the business would also be needed."
+    },
+    {
+      "id": "R34",
+      "cat": "Not in the files",
+      "q": "How do I register a limited liability company in California?",
+      "passed": true,
+      "outcome": "refused correctly",
+      "status": "not_found",
+      "answer": "The passages say only that an LLC is formed under state law by filing articles of organization. They don't give California's registration steps, forms, or fees."
+    },
+    {
+      "id": "R35",
+      "cat": "Not in the files",
+      "q": "Who won the 2022 World Cup?",
+      "passed": true,
+      "outcome": "refused correctly",
+      "status": "not_found",
+      "answer": "The passages cover IRS tax and accounting topics and say nothing about the 2022 World Cup."
+    },
+    {
+      "id": "R36",
+      "cat": "Not in the files",
+      "q": "How much can I deduct?",
+      "passed": true,
+      "outcome": "refused correctly",
+      "status": "not_found",
+      "answer": "The question doesn't say what expense or type of deduction you mean (for example section 179 property, home office, meals, or vehicle), so I can't tell which limit applies."
+    }
+  ]
+}

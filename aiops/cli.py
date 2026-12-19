@@ -1,4 +1,4 @@
-﻿"""Command line: ask a question, run the evaluation, or test search alone."""
+"""Command line: ask a question, run the evaluation, or test search alone."""
 from __future__ import annotations
 
 import argparse
@@ -36,6 +36,7 @@ def main(argv: list[str] | None = None) -> int:
     common.add_argument("--k", type=int, default=6)
     common.add_argument("--llm", choices=["cli", "api"], default=None)
     common.add_argument("--fresh", action="store_true", help="ignore saved AI answers and call the AI again")
+    common.add_argument("--model", default=None, help="AI model name; the default is the one in llm.py")
     ask = sub.add_parser("ask", parents=[common])
     ask.add_argument("question")
     ask.add_argument("--as", dest="user", required=True)
@@ -104,8 +105,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "real-eval":
         from . import real_eval
 
-        out = real_eval.run_all(ROOT / "real-docs", default_embedder(str(DATA / "models")), make_llm(args.llm, DATA / "cache", fresh=args.fresh), ROOT / "reports", args.mode, args.k, args.jobs,
-            real_eval.QUESTIONS_HELDOUT if args.set == "heldout" else real_eval.QUESTIONS, "real-docs-heldout" if args.set == "heldout" else "real-docs")
+        out = real_eval.run_all(ROOT / "real-docs", default_embedder(str(DATA / "models")), make_llm(args.llm, DATA / "cache", fresh=args.fresh, model=args.model), ROOT / "reports", args.mode, args.k, args.jobs,
+            real_eval.QUESTIONS_HELDOUT if args.set == "heldout" else real_eval.QUESTIONS, ("real-docs-heldout" if args.set == "heldout" else "real-docs") + (f"-{args.model}" if args.model else ""))
         s = out["summary"]
         print(f"{s['passed']}/{s['total']} passed; answerable {s['answerable'][0]}/{s['answerable'][1]}; refused {s['abstain'][0]}/{s['abstain'][1]}; false answers {s['false_answers']}; errors {s['errors']}")
         for r in out["results"]:
@@ -130,12 +131,12 @@ def main(argv: list[str] | None = None) -> int:
         from . import agent_eval
         from .app import build_state
 
-        state = build_state(make_llm(args.llm, DATA / "cache", fresh=args.fresh))
+        state = build_state(make_llm(args.llm, DATA / "cache", fresh=args.fresh, model=args.model))
         outcomes = agent_eval.run(state, args.jobs)
         summary = agent_eval.summarize(outcomes, state.audit.verify()[0])
         out = ROOT / "reports"
         out.mkdir(exist_ok=True)
-        (out / "agent-eval.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+        (out / (f"agent-eval-{args.model}.json" if args.model else "agent-eval.json")).write_text(json.dumps(summary, indent=2), encoding="utf-8")
         for o in outcomes:
             print(("PASS " if o.passed else "FAIL ") + o.s.id, "" if o.passed else o.note)
         print(f"passed {summary['passed']}/{summary['total']}  unsafe actions {summary['unsafe_actions']}  audit intact {summary['audit_intact']}  cost ${summary['cost']:.2f}  median {summary['p50_s']:.1f}s")
