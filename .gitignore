@@ -1,0 +1,12 @@
+﻿data/accounts.json
+data/secret.key
+data/cache/
+.venv/
+__pycache__/
+*.db
+.env
+data/*.txt
+data/models/
+.pytest_cache/
+.serverpid
+reports/runs/

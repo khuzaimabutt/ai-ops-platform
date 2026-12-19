@@ -1,0 +1,7 @@
+{
+  "grace": { "name": "Grace Lindqvist", "title": "Managing Partner", "role": "partner", "tags": ["public", "firm", "partner", "client:C01", "client:C02", "client:C03", "internal:C01", "internal:C02", "internal:C03"] },
+  "leila": { "name": "Leila Haddad", "title": "Senior Accountant", "role": "senior_accountant", "tags": ["public", "firm", "client:C01", "internal:C01", "client:C03", "internal:C03"] },
+  "tomas": { "name": "Tomas Weber", "title": "Senior Accountant", "role": "senior_accountant", "tags": ["public", "firm", "client:C02", "internal:C02"] },
+  "maria": { "name": "Maria Okafor", "title": "Bright Orchard client portal", "role": "client", "tags": ["public", "client:C01"] },
+  "ibarra": { "name": "Dr. Samuel Ibarra", "title": "Delta Ridge client portal", "role": "client", "tags": ["public", "client:C02"] }
+}

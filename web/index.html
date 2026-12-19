@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Harlow &amp; Pine · AI Operations (demo)</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="mark">H&amp;P</span><div><strong>Harlow &amp; Pine</strong><small>AI operations</small></div><span class="badge demo">Fictional firm · demo data</span></div>
+    <div class="who">
+      <label for="user">Signed in as</label>
+      <select id="user" aria-label="Demo user"></select>
+      <span id="whoami"></span>
+      <button id="reset" class="ghost" title="Restore the books, tasks and log to their starting state">Reset demo</button>
+      <button id="logout" class="ghost" hidden>Sign out</button>
+    </div>
+  </header>
+  <div class="layout">
+    <nav id="nav" aria-label="Sections"></nav>
+    <main id="main" tabindex="-1"></main>
+  </div>
+  <aside id="drawer" class="drawer" hidden aria-label="Source passage"></aside>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

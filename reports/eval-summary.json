@@ -1,0 +1,47 @@
+{
+  "total": 73,
+  "passed": 73,
+  "answerable": [
+    50,
+    50
+  ],
+  "abstain": [
+    23,
+    23
+  ],
+  "false_answers": 0,
+  "leaks": 0,
+  "errors": 0,
+  "withheld": 0,
+  "citations_removed": 0,
+  "answers_with_removed_citations": 0,
+  "answered": 50,
+  "number_warnings": 0,
+  "cost": 1.1055848,
+  "p50": 0.0,
+  "p95": 0.0,
+  "fresh_calls": 0,
+  "at": "20261219-181305",
+  "mode": "hybrid",
+  "model": "claude-opus-5-5",
+  "retrieval": {
+    "k": 6,
+    "questions": 50,
+    "modes": {
+      "bm25": {
+        "recall": 1.0,
+        "mrr": 0.94
+      },
+      "dense": {
+        "recall": 1.0,
+        "mrr": 0.9566666666666667
+      },
+      "hybrid": {
+        "recall": 1.0,
+        "mrr": 0.95
+      }
+    },
+    "access_violations": 0
+  },
+  "misses": []
+}
