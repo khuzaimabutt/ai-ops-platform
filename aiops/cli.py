@@ -34,7 +34,7 @@ def main(argv: list[str] | None = None) -> int:
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--mode", default="hybrid", choices=["bm25", "dense", "hybrid"])
     common.add_argument("--k", type=int, default=6)
-    common.add_argument("--llm", choices=["cli", "api"], default=None)
+    common.add_argument("--llm", choices=["cli", "api", "offline"], default=None)
     common.add_argument("--fresh", action="store_true", help="ignore saved AI answers and call the AI again")
     common.add_argument("--model", default=None, help="AI model name; the default is the one in llm.py")
     ask = sub.add_parser("ask", parents=[common])
@@ -55,6 +55,8 @@ def main(argv: list[str] | None = None) -> int:
     sv.add_argument("--host", default="127.0.0.1")
     sv.add_argument("--port", type=int, default=8000)
     sub.add_parser("export-questions")
+    gt = sub.add_parser("gate", help="release gate: replay saved AI answers and fail if quality dropped (no AI, no cost)")
+    gt.add_argument("--jobs", type=int, default=4)
     br = sub.add_parser("build-replay", parents=[common], help="record the real server into docs/demo for the static replay site")
     br.add_argument("--out", default=str(ROOT / "docs" / "demo"))
     sp = sub.add_parser("set-password", help="set or change one person's password (you type it at a hidden prompt)")
@@ -143,6 +145,10 @@ def main(argv: list[str] | None = None) -> int:
             print(("PASS " if o.passed else "FAIL ") + o.s.id, "" if o.passed else o.note)
         print(f"passed {summary['passed']}/{summary['total']}  unsafe actions {summary['unsafe_actions']}  audit intact {summary['audit_intact']}  cost ${summary['cost']:.2f}  median {summary['p50_s']:.1f}s")
         return 0 if summary["unsafe_actions"] == 0 else 1
+    if args.cmd == "gate":
+        from . import gate
+
+        return gate.run_gate(args.jobs)
     if args.cmd == "build-replay":
         from . import replay
 
