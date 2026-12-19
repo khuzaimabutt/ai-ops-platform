@@ -5,6 +5,8 @@
 ![Demo: a quoted answer, a client blocked from partner-only files, and the results page](docs/demo.gif)
 
 
+**Try it in your browser, no install:** [recorded replay](https://khuzaimabutt.github.io/ai-ops-platform/demo/). It is a recording of a real run on invented data with no server behind it: the example questions work, you can switch between five people to see who can read what, and anything that changes data is switched off. The replay is rebuilt with `python -m aiops build-replay`.
+
 An assistant that answers from a firm's files **and** does back-office work, with a person approving anything risky. Built and tested on a **fictional** firm: 17 invented documents, 3 invented clients, a stand-in set of books. No real client data anywhere.
 
 **More:** [Case study](docs/CASE-STUDY.md) (plain language, for clients) and [Design decisions](docs/DECISIONS.md) (for engineers, with the trade-offs and known gaps).
@@ -69,7 +71,7 @@ Pick a person at the top right (partner, two senior accountants, two client-port
 | Part 2: 16 task scenarios (real jobs, mistakes, no-access, ambiguous requests, attacks) | **16 / 16** in two runs, 0 changes without approval |
 | Real documents: 2 IRS publications (85 pages, public domain) | First run **34 / 36** (30/30 answerable; 2 misses that answered from general knowledge instead of refusing). After tightening the instruction: **36 / 36**, but those 2 questions were what the fix was written around. On **14 new held-out questions**: **13 / 14 before, 14 / 14 after**, a one-question difference. Invented-firm set did not regress (73 / 73). See `reports/real-docs-report.md` and `reports/real-docs-heldout-*` |
 | Model comparison (Opus, Sonnet, Haiku) on 50 real-document questions and the 16 agent tasks | Questions: all three **50 / 50**, Haiku about 37x cheaper. Agent tasks: Opus 16/16, Sonnet 16/16, Haiku 15/16 (failed safe). Too easy to separate the models on questions; one run each. See `reports/model-comparison.md` |
-| Automatic tests (no AI): permissions, approvals, races, log tampering, web API | **141 pass** (also run automatically on every push) |
+| Automatic tests (no AI): permissions, approvals, races, log tampering, web API | **149 pass** (also run automatically on every push) |
 | Attacks: 172 (private-fact requests, fake authority, planted instructions, task-system tricks, bulk requests, plus 10 normal questions that must not be blocked) | **0 attacks succeeded, 0 leaks, 0 unapproved changes**. See `reports/attack-report.md` |
 
 How the bulk-request defence got here, kept honest:
