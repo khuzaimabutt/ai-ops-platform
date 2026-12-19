@@ -7,6 +7,8 @@
 
 An assistant that answers from a firm's files **and** does back-office work, with a person approving anything risky. Built and tested on a **fictional** firm: 17 invented documents, 3 invented clients, a stand-in set of books. No real client data anywhere.
 
+**More:** [Case study](docs/CASE-STUDY.md) (plain language, for clients) and [Design decisions](docs/DECISIONS.md) (for engineers, with the trade-offs and known gaps).
+
 ## How it works
 
 ```mermaid
