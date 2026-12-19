@@ -7,6 +7,25 @@
 
 An assistant that answers from a firm's files **and** does back-office work, with a person approving anything risky. Built and tested on a **fictional** firm: 17 invented documents, 3 invented clients, a stand-in set of books. No real client data anywhere.
 
+## How it works
+
+```mermaid
+flowchart LR
+    Q[Question or task] --> P[Permission filter<br/>in the search query]
+    P -->|only allowed passages| S[Hybrid search<br/>keyword + meaning]
+    S --> AI[AI reads passages<br/>and proposes an answer or steps]
+    AI --> V{Checked in code}
+    V -->|quote must appear verbatim<br/>numbers match the books| A[Answer with sources]
+    V -->|failed| W[Withheld or not found]
+    AI -->|proposed change| R[Policy rules<br/>who may approve]
+    R --> H[Person approves<br/>never the requester]
+    H --> X[Change made once]
+    X --> L[(Tamper-evident<br/>audit log)]
+    H --> L
+```
+
+The AI never decides who may see or do something. Code does, before and after the AI runs.
+
 ## Run it
 
 ```
