@@ -1,4 +1,4 @@
-"""Reads documents, insists on an access label for each one, and cuts them into passages."""
+﻿"""Reads documents, insists on an access label for each one, and cuts them into passages."""
 from __future__ import annotations
 
 import re
@@ -60,13 +60,25 @@ def parse_markdown(raw: str, path: str = "") -> Doc:
     return Doc(meta["id"], meta["title"], access, meta.get("status", "current"), path, raw[match.end():].strip())
 
 
-def parse_pdf(path: Path, doc_id: str, title: str, access: tuple[str, ...], status: str = "current") -> Doc:
+_PDF_JUNK = re.compile(r"^(Page \d+ of \d+\b.*|Userid:.*|AH XSL/XML.*|The type and rule above prints.*|Fileid:.*|.*Fileid:.*source.*)$")
+_HYPHEN_BREAK = re.compile(r"(?<=[a-z])-\s+(?=[a-z])")
+
+
+def clean_pdf_text(text: str) -> str:
+    """Real PDFs carry print-proof headers on every page and split words across lines ("ac- counting"). Remove both."""
+    lines = [ln for ln in text.splitlines() if not _PDF_JUNK.match(ln.strip())]
+    return _HYPHEN_BREAK.sub("", "\n".join(lines))
+
+
+def parse_pdf(path: Path, doc_id: str, title: str, access: tuple[str, ...], status: str = "current", clean: bool = True) -> Doc:
     """PDFs carry no front matter, so the caller must say who may read them."""
     from pypdf import PdfReader
 
     if not access:
         raise CorpusError(f"{path}: a PDF needs an access list")
     pages = [(page.extract_text() or "").strip() for page in PdfReader(str(path)).pages]
+    if clean:
+        pages = [clean_pdf_text(p).strip() for p in pages]
     body = "\n\n".join(f"## Page {n}\n\n{text}" for n, text in enumerate(pages, 1) if text)
     if not body:
         raise CorpusError(f"{path}: no text found. Scanned PDFs need OCR first.")

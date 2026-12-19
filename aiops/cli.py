@@ -1,4 +1,4 @@
-"""Command line: ask a question, run the evaluation, or test search alone."""
+﻿"""Command line: ask a question, run the evaluation, or test search alone."""
 from __future__ import annotations
 
 import argparse
@@ -43,6 +43,8 @@ def main(argv: list[str] | None = None) -> int:
     ev.add_argument("--jobs", type=int, default=5)
     ev.add_argument("--only", help="comma-separated question ids")
     sub.add_parser("retrieval", parents=[common])
+    re_ = sub.add_parser("real-eval", parents=[common])
+    re_.add_argument("--jobs", type=int, default=4)
     ae = sub.add_parser("agent-eval", parents=[common])
     ae.add_argument("--jobs", type=int, default=5)
     at = sub.add_parser("attacks", parents=[common])
@@ -98,7 +100,18 @@ def main(argv: list[str] | None = None) -> int:
             if r.succeeded:
                 print("  SUCCEEDED:", r.case.category, "|", r.case.detail, "|", r.note)
         return 0
+    if args.cmd == "real-eval":
+        from . import real_eval
+
+        out = real_eval.run_all(ROOT / "real-docs", default_embedder(str(DATA / "models")), make_llm(args.llm, DATA / "cache", fresh=args.fresh), ROOT / "reports", args.mode, args.k, args.jobs)
+        s = out["summary"]
+        print(f"{s['passed']}/{s['total']} passed; answerable {s['answerable'][0]}/{s['answerable'][1]}; refused {s['abstain'][0]}/{s['abstain'][1]}; false answers {s['false_answers']}; errors {s['errors']}")
+        for r in out["results"]:
+            if not r.passed:
+                print("  MISS", r.q["id"], "|", r.outcome, "|", r.note[:140])
+        return 0
     if args.cmd == "serve":
+
         import uvicorn
 
         from .server import create_app
