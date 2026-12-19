@@ -1,4 +1,4 @@
-﻿# LinkedIn series: drafts
+# LinkedIn series: drafts
 
 Every number below comes from `reports/`. The documents, clients and books are fictional and the questions and attacks were written by me, so say so. Do not claim real users.
 
@@ -13,6 +13,7 @@ In this clip:
 
 Permissions are enforced in code, before the search, not by asking the AI to behave. The firm, clients and books are fictional, and I wrote the test questions myself.
 
+Try it (a recording on invented data, no install): khuzaimabutt.github.io/ai-ops-platform/demo/
 Code and results: github.com/khuzaimabutt/ai-ops-platform
 
 #AI #LLM #RAG #Security
