@@ -164,7 +164,7 @@ class Assistant:
         try:
             res = self.llm.complete(SYSTEM, build_prompt(question, hits, flagged), SCHEMA)
         except LLMError as e:
-            return Answer(question, user.id, "error", f"The AI step failed: {e}", retrieved=[h.chunk.id for h in hits], retrieval_ms=retrieval_ms)
+            return Answer(question, user.id, "error", str(e) if str(e).startswith("No AI is connected") else f"The AI step failed: {e}", retrieved=[h.chunk.id for h in hits], retrieval_ms=retrieval_ms)
         answer = verify(res.data, hits, user, question, flagged)
         answer.model, answer.llm_ms, answer.cost_usd, answer.cached, answer.retrieval_ms = res.model, res.ms, res.cost_usd, res.cached, retrieval_ms
         return answer

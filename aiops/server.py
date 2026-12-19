@@ -69,7 +69,7 @@ def create_app(state: State | None = None, allowed_hosts: set[str] | None = None
     @app.middleware("http")
     async def guard(request: Request, call_next):
         host = (request.headers.get("host") or "").split(":")[0]
-        if host not in hosts:
+        if host not in hosts and not any(h.startswith(".") and host.endswith(h) for h in hosts):  # an entry like ".hf.space" allows any subdomain
             return JSONResponse({"error": "Unknown host"}, status_code=403)
         if request.method == "POST" and not (request.headers.get("content-type") or "").startswith("application/json"):
             return JSONResponse({"error": "JSON only"}, status_code=415)

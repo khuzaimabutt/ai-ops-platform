@@ -22,3 +22,13 @@ def test_no_key_and_no_claude_means_offline(tmp_path, monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.setattr("aiops.llm.shutil.which", lambda name: None)
     assert make_llm(None, tmp_path).name == "offline+cache"
+
+
+def test_visitor_sees_the_plain_offline_message_not_a_crash_message():
+    from aiops.app import build_state
+
+    state = build_state(llm=OfflineBackend(), dense=False)
+    answer = state.assistant.ask("What is the office wifi password at the Denver branch?", state.users["leila"])
+    assert answer.status == "error"
+    assert answer.text.startswith("No AI is connected")
+    assert "failed" not in answer.text
