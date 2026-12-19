@@ -11,16 +11,16 @@ An assistant that answers from a firm's files **and** does back-office work, wit
 
 ```mermaid
 flowchart LR
-    Q[Question or task] --> P[Permission filter<br/>in the search query]
-    P -->|only allowed passages| S[Hybrid search<br/>keyword + meaning]
-    S --> AI[AI reads passages<br/>and proposes an answer or steps]
-    AI --> V{Checked in code}
-    V -->|quote must appear verbatim<br/>numbers match the books| A[Answer with sources]
-    V -->|failed| W[Withheld or not found]
-    AI -->|proposed change| R[Policy rules<br/>who may approve]
-    R --> H[Person approves<br/>never the requester]
-    H --> X[Change made once]
-    X --> L[(Tamper-evident<br/>audit log)]
+    Q["Question or task"] --> P["Permission filter in the search query"]
+    P --> S["Hybrid search: keyword and meaning"]
+    S --> AI["AI reads allowed passages and proposes an answer or steps"]
+    AI --> V{"Checked in code"}
+    V -->|"quote and numbers verified"| A["Answer with sources"]
+    V -->|"failed"| W["Withheld or not found"]
+    AI --> R["Policy rules decide who may approve"]
+    R --> H["Person approves, never the requester"]
+    H --> X["Change made once"]
+    X --> L[("Tamper-evident audit log")]
     H --> L
 ```
 
