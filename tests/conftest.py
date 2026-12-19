@@ -38,3 +38,18 @@ class FakeLLM:
     def complete(self, system, user, schema):
         self.prompts.append(user)
         return LLMResult(self.data, "fake", 1, 0.0)
+
+
+def pytest_sessionfinish(session, exitstatus):
+    """After a clean FULL run, record the test count that the Results page shows, so it cannot go stale."""
+    import json
+    from pathlib import Path
+
+    args = list(session.config.invocation_params.args)
+    if exitstatus != 0 or any(not a.startswith("-") for a in args) or session.config.option.keyword or session.config.option.markexpr:
+        return  # a partial or failing run must not overwrite the published count
+    total = session.testscollected
+    target = Path(__file__).resolve().parent.parent / "reports" / "tests.json"
+    new = json.dumps({"passed": total, "total": total})
+    if not target.exists() or target.read_text(encoding="utf-8").strip() != new:
+        target.write_text(new + "\n", encoding="utf-8")

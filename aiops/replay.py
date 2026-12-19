@@ -110,6 +110,6 @@ def build(out: Path, llm_kind: str | None = None, log=print) -> dict:
     (out / "snapshot.json").write_text(json.dumps(snap, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     for dst, src in STATIC.items():
         shutil.copyfile(ROOT / "web" / src, out / dst)
-    for f in ("replay.js", "index.html"):
+    for f in ("replay.js", "index.html", "guide.html"):
         shutil.copyfile(ROOT / "web" / "replay" / f, out / f)
     return snap

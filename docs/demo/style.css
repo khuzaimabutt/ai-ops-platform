@@ -82,3 +82,11 @@ th { color: var(--muted); font-weight: 600; font-size: 13px; background: #fafbfc
 
 .replaybar { background: #fff7e0; color: #5b4300; border-bottom: 1px solid #e8d38a; padding: 8px 16px; font-size: 14px; line-height: 1.4; }
 .replaybar a { color: inherit; font-weight: 600; }
+
+.guide { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+.guide h1 { margin-bottom: 4px; }
+.guide .card { margin-top: 16px; }
+.guide h2 { display: flex; align-items: center; gap: 10px; font-size: 18px; margin: 0 0 8px; }
+.guide .num { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: #0f766e; color: #fff; font-size: 14px; flex: none; }
+.guide li { margin: 6px 0; line-height: 1.5; }
+.guide p { line-height: 1.55; }
