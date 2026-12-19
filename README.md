@@ -1,5 +1,7 @@
 ﻿# AI operations platform for an accounting firm
 
+[![tests](https://github.com/khuzaimabutt/ai-ops-platform/actions/workflows/tests.yml/badge.svg)](https://github.com/khuzaimabutt/ai-ops-platform/actions)
+
 ![Demo: a quoted answer, a client blocked from partner-only files, and the results page](docs/demo.gif)
 
 
