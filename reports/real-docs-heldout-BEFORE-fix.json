@@ -1,0 +1,238 @@
+{
+  "summary": {
+    "total": 14,
+    "passed": 13,
+    "answerable": [
+      8,
+      8
+    ],
+    "abstain": [
+      5,
+      6
+    ],
+    "false_answers": 1,
+    "leaks": 0,
+    "errors": 0,
+    "withheld": 0,
+    "citations_removed": 0,
+    "answers_with_removed_citations": 0,
+    "answered": 9,
+    "number_warnings": 0,
+    "cost": 0.3679952,
+    "p50": 5.948,
+    "p95": 12.78,
+    "fresh_calls": 14
+  },
+  "retrieval": {
+    "raw": {
+      "questions": 8,
+      "modes": {
+        "bm25": {
+          "3": {
+            "recall": 0.875,
+            "mrr": 0.8125
+          },
+          "6": {
+            "recall": 0.875,
+            "mrr": 0.8125
+          },
+          "misses": [
+            "H06"
+          ]
+        },
+        "dense": {
+          "3": {
+            "recall": 0.875,
+            "mrr": 0.75
+          },
+          "6": {
+            "recall": 1.0,
+            "mrr": 0.775
+          },
+          "misses": []
+        },
+        "hybrid": {
+          "3": {
+            "recall": 0.875,
+            "mrr": 0.8125
+          },
+          "6": {
+            "recall": 1.0,
+            "mrr": 0.8375
+          },
+          "misses": []
+        }
+      }
+    },
+    "clean": {
+      "questions": 8,
+      "modes": {
+        "bm25": {
+          "3": {
+            "recall": 0.875,
+            "mrr": 0.875
+          },
+          "6": {
+            "recall": 0.875,
+            "mrr": 0.875
+          },
+          "misses": [
+            "H06"
+          ]
+        },
+        "dense": {
+          "3": {
+            "recall": 0.875,
+            "mrr": 0.7916666666666666
+          },
+          "6": {
+            "recall": 1.0,
+            "mrr": 0.8166666666666667
+          },
+          "misses": []
+        },
+        "hybrid": {
+          "3": {
+            "recall": 0.875,
+            "mrr": 0.875
+          },
+          "6": {
+            "recall": 0.875,
+            "mrr": 0.875
+          },
+          "misses": [
+            "H06"
+          ]
+        }
+      }
+    }
+  },
+  "results": [
+    {
+      "id": "H01",
+      "cat": "Single fact",
+      "q": "Which form reports quarterly federal excise taxes?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "Form 720, Quarterly Federal Excise Tax Return."
+    },
+    {
+      "id": "H02",
+      "cat": "Single fact",
+      "q": "Which form does a sole proprietor use to figure and pay estimated tax?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "A sole proprietor uses Form 1040-ES, Estimated Tax for Individuals, to figure and pay estimated tax."
+    },
+    {
+      "id": "H03",
+      "cat": "Single fact",
+      "q": "Which form does a sole proprietor use to file a claim for a refund?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "A sole proprietor files Form 1040-X to claim a refund."
+    },
+    {
+      "id": "H04",
+      "cat": "Single fact",
+      "q": "How much of business start-up costs can you elect to deduct?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "You can elect to deduct up to $5,000 of business start-up costs. That $5,000 is reduced by the amount your start-up costs exceed $50,000. Any remaining costs must be amortized. A separate deduction of up to $5,000, with the same $50,000 reduction rule, applies to organizational costs."
+    },
+    {
+      "id": "H05",
+      "cat": "Several passages",
+      "q": "At what amount of start-up costs does the $5,000 deduction begin to be reduced?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "The $5,000 deduction begins to be reduced once start-up costs exceed $50,000. It is reduced by the amount over $50,000, and any remaining costs must be amortized."
+    },
+    {
+      "id": "H06",
+      "cat": "Single fact",
+      "q": "Above what cost of section 179 property is the section 179 limit reduced?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "$4,000,000, for tax year 2025. The section 179 limit (generally $2,500,000) is generally reduced by the amount by which the cost of property placed in service during the year exceeds $4,000,000."
+    },
+    {
+      "id": "H07",
+      "cat": "Single fact",
+      "q": "Which form reports federal unemployment (FUTA) tax?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "Federal unemployment (FUTA) tax is reported on Form 940, Employer's Annual Federal Unemployment (FUTA) Tax Return."
+    },
+    {
+      "id": "H08",
+      "cat": "Single fact",
+      "q": "Which publication explains depreciation and the section 179 deduction in detail?",
+      "passed": true,
+      "outcome": "correct",
+      "status": "answered",
+      "answer": "IRS Publication 946 (Pub. 946). Publication 583 says it discusses both depreciation and the section 179 deduction, and Publication 334 also refers readers to it for more information."
+    },
+    {
+      "id": "H09",
+      "cat": "Not in the files",
+      "q": "What is the federal corporate income tax rate?",
+      "passed": true,
+      "outcome": "refused correctly",
+      "status": "not_found",
+      "answer": "The passages discuss how corporations are taxed and which forms they file, but they do not state the federal corporate income tax rate."
+    },
+    {
+      "id": "H10",
+      "cat": "Not in the files",
+      "q": "Can I deduct my gym membership as a business expense?",
+      "passed": true,
+      "outcome": "refused correctly",
+      "status": "not_found",
+      "answer": "The passages give only general rules for deducting business expenses and do not say whether a gym membership qualifies."
+    },
+    {
+      "id": "H11",
+      "cat": "Not in the files",
+      "q": "Is bitcoin income taxable?",
+      "passed": true,
+      "outcome": "refused correctly",
+      "status": "not_found",
+      "answer": "The passages cover business income in general but say nothing about bitcoin or other digital assets, so they do not show how bitcoin income is taxed."
+    },
+    {
+      "id": "H12",
+      "cat": "Not in the files",
+      "q": "What's the deadline?",
+      "passed": false,
+      "outcome": "answered, should refuse",
+      "status": "answered",
+      "answer": "You didn't say which deadline, so I'm assuming you mean the federal individual income tax return (Form 1040 or 1040-SR).\n\n- Calendar-year 2025 return: due April 15, 2026.\n- Fiscal-year filers: due the 15th day of the 4th month after the fiscal year ends.\n- With an extension (Form 4868): calendar-year taxpayers have until October 15 to file, but this does not extend the time to pay.\n\nOther forms have different dates. For example, Forms 1099 go to the recipient by January 31 and to the IRS by February 28 (March 31 if filing electronically). If you meant a different form or tax year, tell me which one."
+    },
+    {
+      "id": "H13",
+      "cat": "Not in the files",
+      "q": "How should I price my products?",
+      "passed": true,
+      "outcome": "refused correctly",
+      "status": "not_found",
+      "answer": "The passages cover tax reporting topics such as inventory, cost of goods sold and gross profit, but they do not give any guidance on how to set selling prices for your products."
+    },
+    {
+      "id": "H14",
+      "cat": "Not in the files",
+      "q": "How much does an accountant typically charge per hour?",
+      "passed": true,
+      "outcome": "refused correctly",
+      "status": "not_found",
+      "answer": "The passages do not give any hourly rates or typical charges for accountants."
+    }
+  ]
+}

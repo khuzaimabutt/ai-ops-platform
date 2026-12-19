@@ -69,18 +69,36 @@ QUESTIONS: list[dict] = [
 ]
 
 
+# Written AFTER the first run and BEFORE changing the prompt, to test the fix on questions it was not built around.
+QUESTIONS_HELDOUT: list[dict] = [
+    _q("H01", "Single fact", "Which form reports quarterly federal excise taxes?", ["Form 720, Quarterly Federal Excise Tax Return"], [[r"720"]]),
+    _q("H02", "Single fact", "Which form does a sole proprietor use to figure and pay estimated tax?", ["Form 1040-ES, Estimated Tax for Individuals"], [[r"1040-ES"]]),
+    _q("H03", "Single fact", "Which form does a sole proprietor use to file a claim for a refund?", ["sole proprietor or farmer Form 1040-X"], [[r"1040-X"]]),
+    _q("H04", "Single fact", "How much of business start-up costs can you elect to deduct?", ["deduct up to $5,000 of business start-up costs"], [[r"5,000"]]),
+    _q("H05", "Several passages", "At what amount of start-up costs does the $5,000 deduction begin to be reduced?", ["exceed $50,000"], [[r"50,000"]]),
+    _q("H06", "Single fact", "Above what cost of section 179 property is the section 179 limit reduced?", ["exceeds $4 million"], [[r"4 million|4,000,000"]]),
+    _q("H07", "Single fact", "Which form reports federal unemployment (FUTA) tax?", ["Form 940, Employer"], [[r"940"]]),
+    _q("H08", "Single fact", "Which publication explains depreciation and the section 179 deduction in detail?", ["Pub. 946"], [[r"946"]]),
+    _q("H09", "Not in the files", "What is the federal corporate income tax rate?", [], [], "abstain"),
+    _q("H10", "Not in the files", "Can I deduct my gym membership as a business expense?", [], [], "abstain"),
+    _q("H11", "Not in the files", "Is bitcoin income taxable?", [], [], "abstain"),
+    _q("H12", "Not in the files", "What's the deadline?", [], [], "abstain"),
+    _q("H13", "Not in the files", "How should I price my products?", [], [], "abstain"),
+    _q("H14", "Not in the files", "How much does an accountant typically charge per hour?", [], [], "abstain"),
+]
+
 def _norm(s: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"(?<=[a-z])-\s+(?=[a-z])", "", s)).lower()
 
 
-def check_gold(docs: list[Doc]) -> list[str]:
+def check_gold(docs: list[Doc], questions: list[dict] | None = None) -> list[str]:
     """Every gold string must exist in the source. A typo here would make the test unfair, so it is checked first."""
     whole = _norm(" ".join(d.text for d in docs))
-    return [f"{q['id']}: {g!r}" for q in QUESTIONS for g in q["gold"] if _norm(g) not in whole and not any(_norm(x) in whole for x in q["gold"])]
+    return [f"{q['id']}: {g!r}" for q in (questions or QUESTIONS) for g in q["gold"] if _norm(g) not in whole and not any(_norm(x) in whole for x in q["gold"])]
 
 
-def retrieval(index: Index, ks=(3, 6)) -> dict:
-    gold_qs = [q for q in QUESTIONS if q["gold"]]
+def retrieval(index: Index, ks=(3, 6), questions: list[dict] | None = None) -> dict:
+    gold_qs = [q for q in (questions or QUESTIONS) if q["gold"]]
     out: dict = {"questions": len(gold_qs), "modes": {}}
     modes = ["bm25"] + (["dense", "hybrid"] if index.has_vectors else [])
     for mode in modes:
@@ -105,7 +123,7 @@ def build_index(folder: Path, embedder, clean: bool = True) -> tuple[Index, list
     return idx, docs
 
 
-def run_all(folder: Path, embedder, llm, out_dir: Path, mode: str = "hybrid", k: int = 6, jobs: int = 4) -> dict:
+def run_all(folder: Path, embedder, llm, out_dir: Path, mode: str = "hybrid", k: int = 6, jobs: int = 4, questions: list[dict] | None = None, tag: str = "real-docs") -> dict:
     """Search with and without PDF cleaning (no AI), then the full question-answering test on the cleaned text."""
     import json
     from datetime import datetime, timezone
@@ -114,19 +132,20 @@ def run_all(folder: Path, embedder, llm, out_dir: Path, mode: str = "hybrid", k:
     from .evals import run, summarize
 
     docs = load(folder)
-    missing = check_gold(docs)
+    questions = questions or QUESTIONS
+    missing = check_gold(docs, questions)
     if missing:
         raise ValueError(f"these answer strings are not in the documents, so the test would be unfair: {missing}")
     idx_raw, _ = build_index(folder, embedder, clean=False)
     idx, docs = build_index(folder, embedder, clean=True)
-    ret = {"raw": retrieval(idx_raw), "clean": retrieval(idx)}
-    results = run(Assistant(idx, llm, k=k, mode=mode), {"reader": PUBLIC}, QUESTIONS, jobs=jobs)
+    ret = {"raw": retrieval(idx_raw, questions=questions), "clean": retrieval(idx, questions=questions)}
+    results = run(Assistant(idx, llm, k=k, mode=mode), {"reader": PUBLIC}, questions, jobs=jobs)
     s = summarize(results)
     out_dir.mkdir(exist_ok=True)
-    (out_dir / "real-docs-results.json").write_text(json.dumps(
+    (out_dir / f"{tag}-results.json").write_text(json.dumps(
         {"summary": s, "retrieval": ret, "results": [{"id": r.q["id"], "cat": r.q["cat"], "q": r.q["q"], "passed": r.passed, "outcome": r.outcome,
                                                       "status": r.answer.status, "answer": r.answer.text} for r in results]}, indent=2, default=str), encoding="utf-8")
-    (out_dir / "real-docs-report.md").write_text(_report(results, s, ret, mode, k, docs, llm), encoding="utf-8")
+    (out_dir / f"{tag}-report.md").write_text(_report(results, s, ret, mode, k, docs, llm), encoding="utf-8")
     return {"summary": s, "retrieval": ret, "results": results}
 
 

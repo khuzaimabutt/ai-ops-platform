@@ -1,6 +1,6 @@
 # Evaluation report
 
-Run on 2026-12-19 13:13 UTC. Model `claude-opus-5-5`. Search mode `hybrid`, top 6 passages. Fictional firm, synthetic documents.
+Run on 2026-12-19 21:26 UTC. Model `claude-opus-5-5`. Search mode `hybrid`, top 6 passages. Fictional firm, synthetic documents.
 
 ## Headline
 
@@ -38,8 +38,8 @@ Whether the right document is among the top 6 passages, over 50 questions that h
 
 ## Speed and cost
 
-- AI step: median 0.0s, slowest 5% about 0.0s (over 0 fresh calls).
-- Estimated list-price cost of the AI calls behind these answers: $1.11, about $0.015 per question.
+- AI step: median 4.8s, slowest 5% about 8.5s (over 66 fresh calls).
+- Estimated list-price cost of the AI calls behind these answers: $1.06, about $0.015 per question.
 
 ## Misses
 

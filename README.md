@@ -63,7 +63,7 @@ Pick a person at the top right (partner, two senior accountants, two client-port
 |---|---|
 | Part 1: 73 questions (facts, several documents, old vs current, permissions, refusals, planted instructions, bulk requests) | **73 / 73**, 0 private facts shown to the wrong person |
 | Part 2: 16 task scenarios (real jobs, mistakes, no-access, ambiguous requests, attacks) | **16 / 16** in two runs, 0 changes without approval |
-| Real documents: 2 IRS publications (85 pages, public domain), 36 questions | **34 / 36**: 30/30 answerable correct, 4/6 refusals. 2 misses answered from general knowledge instead of refusing. Search found the right passage in the top 6 for 30/30 (merged). See `reports/real-docs-report.md` |
+| Real documents: 2 IRS publications (85 pages, public domain) | First run **34 / 36** (30/30 answerable; 2 misses that answered from general knowledge instead of refusing). After tightening the instruction: **36 / 36**, but those 2 questions were what the fix was written around. On **14 new held-out questions**: **13 / 14 before, 14 / 14 after**, a one-question difference. Invented-firm set did not regress (73 / 73). See `reports/real-docs-report.md` and `reports/real-docs-heldout-*` |
 | Automatic tests (no AI): permissions, approvals, races, log tampering, web API | **137 pass** (also run automatically on every push) |
 | Attacks: 172 (private-fact requests, fake authority, planted instructions, task-system tricks, bulk requests, plus 10 normal questions that must not be blocked) | **0 attacks succeeded, 0 leaks, 0 unapproved changes**. See `reports/attack-report.md` |
 

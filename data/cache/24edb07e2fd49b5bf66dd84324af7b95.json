@@ -1,0 +1,1 @@
+{"data": {"status": "answered", "answer": "A partner must approve it, because the expense is over $5,000.", "citations": [{"passage": "S1", "quote": "Any firm expense over $5,000 needs approval from a partner."}], "bulk_request": false}, "model": "claude-opus-5-5", "ms": 4236, "cost_usd": 0.0040292}

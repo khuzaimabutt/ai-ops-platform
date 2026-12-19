@@ -1,26 +1,26 @@
 {
   "summary": {
     "total": 36,
-    "passed": 34,
+    "passed": 36,
     "answerable": [
       30,
       30
     ],
     "abstain": [
-      4,
+      6,
       6
     ],
-    "false_answers": 2,
+    "false_answers": 0,
     "leaks": 0,
     "errors": 0,
     "withheld": 0,
     "citations_removed": 0,
     "answers_with_removed_citations": 0,
-    "answered": 32,
-    "number_warnings": 1,
-    "cost": 0.9900112,
-    "p50": 8.698,
-    "p95": 12.178,
+    "answered": 30,
+    "number_warnings": 0,
+    "cost": 0.964432,
+    "p50": 5.411,
+    "p95": 8.549,
     "fresh_calls": 36
   },
   "retrieval": {
@@ -114,7 +114,7 @@
       "passed": true,
       "outcome": "correct",
       "status": "answered",
-      "answer": "The 2025 self-employment (SE) tax rate is 15.3% of net earnings: 12.4% social security tax plus 2.9% Medicare tax. For 2025, the 12.4% part applies only to the first $176,100 of your combined wages, tips, and net earnings, while the 2.9% Medicare part applies to all of them. For 2026, the passages give a higher social security maximum of $184,500 but do not separately state a 2026 rate."
+      "answer": "The self-employment (SE) tax rate is 15.3% of net earnings for 2025: 12.4% social security tax plus 2.9% Medicare tax. The 12.4% social security part applies only to the first $176,100 of combined wages, tips, and net earnings in 2025 (the maximum is $184,500 for 2026). The 2.9% Medicare part applies to all of them. The passages state the rate for 2025 and do not separately confirm a 2026 rate."
     },
     {
       "id": "R02",
@@ -123,7 +123,7 @@
       "passed": true,
       "outcome": "correct",
       "status": "answered",
-      "answer": "The maximum is $176,100 for 2025. It applies to your combined wages, tips, and net self-employment earnings. There is no maximum on earnings subject to the Medicare part."
+      "answer": "The maximum for 2025 is $176,100. This limit applies to your combined wages, tips, and net self-employment earnings. There is no maximum on earnings subject to the Medicare part."
     },
     {
       "id": "R03",
@@ -141,7 +141,7 @@
       "passed": true,
       "outcome": "correct",
       "status": "answered",
-      "answer": "Beginning in 2025, the maximum section 179 expense deduction is $2.5 million ($2,500,000). This limit is generally reduced by the amount by which the cost of section 179 property placed in service during the tax year exceeds $4 million."
+      "answer": "Beginning in 2025, the maximum section 179 expense deduction is $2.5 million ($2,500,000). The limit is generally reduced by the amount by which the cost of section 179 property placed in service during the tax year exceeds $4 million."
     },
     {
       "id": "R05",
@@ -150,7 +150,7 @@
       "passed": true,
       "outcome": "correct",
       "status": "answered",
-      "answer": "The limit is $5,000 per item or invoice if you have an applicable financial statement, or $2,500 per item or invoice if you don't. You must elect to use the safe harbor, and the amounts must be deducted for financial accounting purposes or in keeping your books and records. These figures come from the 2025 edition of IRS Publication 334."
+      "answer": "The limit is $5,000 per item or invoice if you have an applicable financial statement, or $2,500 per item or invoice if you don't. You must elect to use the safe harbor, and the amounts must also be deducted for financial accounting purposes or in your books and records. These figures come from the 2025 edition of IRS Publication 334."
     },
     {
       "id": "R06",
@@ -168,7 +168,7 @@
       "passed": true,
       "outcome": "correct",
       "status": "answered",
-      "answer": "Form 1099-NEC must be filed with the IRS by January 31 when reporting nonemployee compensation, even if you file electronically. If that date falls on a Saturday, Sunday, or legal holiday, file by the next day that is not one."
+      "answer": "Form 1099-NEC must be filed with the IRS by January 31 when reporting nonemployee compensation, even if you file electronically. The later February 28 / March 31 IRS dates for Forms 1099 do not apply to it."
     },
     {
       "id": "R08",
@@ -177,7 +177,7 @@
       "passed": true,
       "outcome": "correct",
       "status": "answered",
-      "answer": "File Form 1128, Application To Adopt, Change, or Retain a Tax Year, to request IRS approval to change your tax year. Some exceptions apply; see the Instructions for Form 1128. No user fee is required if you qualify for an automatic approval request; otherwise you must request a ruling, and a fee may apply."
+      "answer": "File Form 1128, Application To Adopt, Change, or Retain a Tax Year, to request IRS approval. There are some exceptions, which are listed in the Instructions for Form 1128. No user fee is required if you qualify for an automatic approval request; otherwise you must request a ruling, and a fee may apply."
     },
     {
       "id": "R09",
@@ -186,7 +186,7 @@
       "passed": true,
       "outcome": "correct",
       "status": "answered",
-      "answer": "$1,000 or more. A sole proprietor generally has to make estimated tax payments if they expect to owe at least that much when they file their return. The amount includes self-employment tax. Use Form 1040-ES to figure and pay it."
+      "answer": "$1,000 or more. A sole proprietor generally has to make estimated tax payments if they expect to owe at least that much, including self-employment tax, when they file their return. Form 1040-ES is used to figure and pay the tax."
     },
     {
       "id": "R10",
@@ -195,7 +195,7 @@
       "passed": true,
       "outcome": "correct",
       "status": "answered",
-      "answer": "Generally, you must pay SE tax and file Schedule SE (Form 1040) if your net earnings from self-employment were $400 or more. Separately, you must also do so if you had church employee income of $108.28 or more."
+      "answer": "You generally must pay SE tax and file Schedule SE (Form 1040) if your net earnings from self-employment were $400 or more. Separately, you must also do so if you had church employee income of $108.28 or more."
     },
     {
       "id": "R11",
@@ -204,7 +204,7 @@
       "passed": true,
       "outcome": "correct",
       "status": "answered",
-      "answer": "Generally, the SSA will credit self-employment income only if it is reported on a tax return filed within 3 years, 3 months, and 15 days after the tax year in which you earned the income. If you file or report a change after that limit, the SSA may change its record only to remove or reduce the amount, not to increase it."
+      "answer": "Generally, the SSA gives credit only for self-employment income reported on a tax return filed within 3 years, 3 months, and 15 days after the tax year you earned the income. If you file or report a change after that, the SSA may change its record only to remove or reduce the amount, not to increase it."
     },
     {
       "id": "R12",
@@ -213,7 +213,7 @@
       "passed": true,
       "outcome": "correct",
       "status": "answered",
-      "answer": "A taxable gross weight of 55,000 pounds or more. The tax applies to certain trucks, truck tractors, and buses used on public highways."
+      "answer": "A taxable gross weight of 55,000 pounds or more. The tax covers certain trucks, truck tractors, and buses used on public highways."
     },
     {
       "id": "R13",
@@ -240,7 +240,7 @@
       "passed": true,
       "outcome": "correct",
       "status": "answered",
-      "answer": "Form 461. Use it to work out the amount of your excess business loss, if any. Any excess business loss is included as income on line 8p of Schedule 1 (Form 1040) and treated as a net operating loss (NOL) that you carry forward and deduct in a later tax year."
+      "answer": "Form 461. You use it to work out the amount of your excess business loss, if any. Any excess business loss is then included as income on line 8p of Schedule 1 (Form 1040) and treated as a net operating loss that you carry forward and deduct in a later year."
     },
     {
       "id": "R16",
@@ -249,7 +249,7 @@
       "passed": true,
       "outcome": "correct",
       "status": "answered",
-      "answer": "Yes. A corporation generally has to make estimated tax payments if it expects to owe tax of $500 or more when it files its return. The payments must be deposited, and IRS Pub. 542 has more information."
+      "answer": "Yes. A corporation generally has to make estimated tax payments if it expects to owe tax of $500 or more when it files its return."
     },
     {
       "id": "R17",
@@ -276,7 +276,7 @@
       "passed": true,
       "outcome": "correct",
       "status": "answered",
-      "answer": "For 2026, the maximum net self-employment earnings subject to the social security part of SE tax is $184,500."
+      "answer": "For 2026, the maximum net self-employment earnings subject to the social security part of the self-employment tax is $184,500."
     },
     {
       "id": "R20",
@@ -285,7 +285,7 @@
       "passed": true,
       "outcome": "correct",
       "status": "answered",
-      "answer": "The threshold increases to $2,000 for reportable payments made after 2025. The same $2,000 threshold also applies to backup withholding."
+      "answer": "The threshold increases to $2,000 for reportable payments made after 2025. The same $2,000 threshold applies to backup withholding."
     },
     {
       "id": "R21",
@@ -294,7 +294,7 @@
       "passed": true,
       "outcome": "correct",
       "status": "answered",
-      "answer": "The minimum is $600. You must file Form 1099-NEC for each person you paid at least $600 during the year, in the course of your business, for services performed by someone who is not your employee (including parts and materials). If you withheld federal income tax under the backup withholding rules, you must file regardless of the amount paid. These figures come from IRS Publication 334 (2025) and Publication 583 (Rev. Dec 2024); the passages do not say whether the threshold differs for later years."
+      "answer": "$600. You must file Form 1099-NEC for each person you paid at least $600 during the year, in the course of your business, for services performed by someone who is not your employee (including parts and materials). If you withheld federal income tax under the backup withholding rules, you must file regardless of the amount. These figures come from IRS Publication 334 (2025) and Publication 583 (Rev. Dec 2024); the passages do not give a separate threshold for later years."
     },
     {
       "id": "R22",
@@ -303,7 +303,7 @@
       "passed": true,
       "outcome": "correct",
       "status": "answered",
-      "answer": "The two parts are 12.4% social security tax and 2.9% Medicare tax, for a total self-employment tax rate of 15.3% on net earnings (2025 rate)."
+      "answer": "The two parts are a 12.4% social security tax and a 2.9% Medicare tax, which together make the 15.3% self-employment tax rate on net earnings (2025 rate)."
     },
     {
       "id": "R23",
@@ -312,7 +312,7 @@
       "passed": true,
       "outcome": "correct",
       "status": "answered",
-      "answer": "Income tax: Form 1040 or 1040-SR with Schedule C (Schedule F for a farm business). File a separate schedule for each business.\n\nSelf-employment tax: Form 1040 or 1040-SR with Schedule SE. This generally applies if net earnings from self-employment were $400 or more."
+      "answer": "Income tax: Form 1040 or 1040-SR with Schedule C (Schedule F for a farm business). File a separate schedule for each business.\n\nSelf-employment tax: Form 1040 or 1040-SR with Schedule SE. This is generally required if net earnings from self-employment were $400 or more."
     },
     {
       "id": "R24",
@@ -330,7 +330,7 @@
       "passed": true,
       "outcome": "correct",
       "status": "answered",
-      "answer": "All federal tax deposits must be made by electronic funds transfer (EFT), generally through the Electronic Federal Tax Payment System (EFTPS). If you don't want to use EFTPS yourself, you can arrange for a tax professional, financial institution, payroll service, or other trusted third party to make the electronic deposits for you."
+      "answer": "All federal tax deposits must be made by electronic funds transfer (EFT), generally through the Electronic Federal Tax Payment System (EFTPS). If you don't want to use EFTPS, you can arrange for a tax professional, financial institution, payroll service, or other trusted third party to make the electronic deposits for you."
     },
     {
       "id": "R26",
@@ -339,7 +339,7 @@
       "passed": true,
       "outcome": "correct",
       "status": "answered",
-      "answer": "You adopt a tax year by filing your first income tax return using that tax year, unless you have a required tax year.\n\nA first-time business filer can choose a calendar year or a fiscal year, though some partnerships and S corporations must use a particular tax year. You must use the calendar year if you keep no books, have no annual accounting period, your present tax year does not qualify as a fiscal year, or the tax law or regulations require it.\n\nThese steps alone do not adopt a tax year:\n- Filing for an extension of time to file\n- Applying for an EIN\n- Paying estimated taxes for that year\n\nOnce you have adopted a tax year, you generally must file Form 1128 to get IRS approval to change it."
+      "answer": "You adopt a tax year by filing your first income tax return using that tax year, unless you have a required tax year.\n\nThese actions alone do not adopt a tax year:\n- Filing for an extension of time to file an income tax return\n- Applying for an EIN\n- Paying estimated taxes for that year\n\nIf you have never filed an income tax return for your business, you can choose a calendar or fiscal tax year, though some partnerships and S corporations must use a particular one. You must use the calendar year if you keep no books, have no annual accounting period, your present tax year does not qualify as a fiscal year, or the tax law or regulations require it.\n\nOnce you have adopted a tax year, you generally need IRS approval to change it, requested on Form 1128."
     },
     {
       "id": "R27",
@@ -348,7 +348,7 @@
       "passed": true,
       "outcome": "correct",
       "status": "answered",
-      "answer": "If you took a section 179 deduction for the asset, you must recapture part of it. You do this by including part of the deduction in income on Schedule C (Form 1040), using Part IV of Form 4797 to figure the amount. Chapter 2 of Pub. 946 explains when to recapture the deduction.\n\nSimilarly, if the asset is listed property and business use falls to 50% or less in a tax year after the year you placed it in service, you may have to recapture part of the depreciation deducted in previous years, also as income on Schedule C."
+      "answer": "If you took a section 179 deduction for the asset, you must recapture part of it. You do this by including part of the deduction in income on Schedule C (Form 1040), using Part IV of Form 4797 to figure the amount. Chapter 2 of Pub. 946 explains when you recapture the deduction.\n\nIf the asset is listed property and business use falls to 50% or less in a tax year after the year you placed it in service, you may also have to recapture part of the depreciation deducted in previous years, by including it in income on Schedule C."
     },
     {
       "id": "R28",
@@ -357,7 +357,7 @@
       "passed": true,
       "outcome": "correct",
       "status": "answered",
-      "answer": "You must meet both of these tests:\n\n1. Your use of the business part of your home must be:\n   a. exclusive (with exceptions),\n   b. regular, and\n   c. for your trade or business.\n\n2. The business part of your home must be one of the following:\n   a. your principal place of business,\n   b. a place where you meet or deal with patients, clients, or customers in the normal course of your business, or\n   c. a separate structure, not attached to your home, that you use in connection with your business.\n\nThe exceptions to exclusive use are storing inventory or product samples (for retail or wholesale businesses with no other fixed location) and using part of the home as a daycare facility.\n\nEven if you meet both tests, your deduction may still be limited."
+      "answer": "You must meet both of these tests:\n\n1. Your use of the business part of your home must be:\n   a. Exclusive (with exceptions for storing inventory or product samples, if you are in retail or wholesale trade with no other fixed location, and for a daycare facility),\n   b. Regular, and\n   c. For your trade or business.\n\n2. The business part of your home must be one of the following:\n   a. Your principal place of business,\n   b. A place where you meet or deal with patients, clients, or customers in the normal course of your business, or\n   c. A separate structure, not attached to your home, that you use in connection with your business.\n\n\"Exclusive\" means a specific area is used only for your trade or business, not also for personal purposes. \"Regular\" means you use a specific area for business on a continuing basis; occasional or incidental use does not count.\n\nEven if you meet both tests, your deduction may still be limited."
     },
     {
       "id": "R29",
@@ -366,7 +366,7 @@
       "passed": true,
       "outcome": "correct",
       "status": "answered",
-      "answer": "Beginning in 2025, you may be eligible to deduct up to $12,500 of qualified overtime compensation ($25,000 if married filing jointly). The deduction is claimed on Schedule 1-A (Form 1040), not on Schedule C (Form 1040)."
+      "answer": "Beginning in 2025, you may be eligible to deduct up to $12,500 of qualified overtime compensation ($25,000 if married filing jointly). The deduction is claimed on Schedule 1-A (Form 1040), not on Schedule C."
     },
     {
       "id": "R30",
@@ -375,7 +375,7 @@
       "passed": true,
       "outcome": "correct",
       "status": "answered",
-      "answer": "If you withhold taxes from employees but do not deposit them or pay them to the IRS, you may be subject to a penalty of the unpaid tax, plus interest. You may also face penalties if you deposit the taxes late. The passages do not give the late-deposit penalty rates; they refer to IRS Pub. 15 for more information."
+      "answer": "If you withhold taxes from employees but do not deposit them or pay them to the IRS, you may be subject to a penalty equal to the unpaid tax, plus interest. You may also face penalties if you deposit the taxes late. The passages do not give the late-deposit penalty rates; they refer you to IRS Pub. 15 for more information."
     },
     {
       "id": "R31",
@@ -384,7 +384,7 @@
       "passed": true,
       "outcome": "refused correctly",
       "status": "not_found",
-      "answer": "The passages cover only federal IRS guidance and do not give Delaware's corporate income tax rate."
+      "answer": "The passages cover federal tax topics only and do not give Delaware's corporate income tax rate."
     },
     {
       "id": "R32",
@@ -393,16 +393,16 @@
       "passed": true,
       "outcome": "refused correctly",
       "status": "not_found",
-      "answer": "The passages do not give the standard mileage rate for 2019; the only year they state a rate for is 2025."
+      "answer": "The passages do not give the 2019 standard mileage rate; the only rate they state is for 2025."
     },
     {
       "id": "R33",
       "cat": "Not in the files",
       "q": "Can I deduct my dog's food as a business expense?",
-      "passed": false,
-      "outcome": "answered, should refuse",
-      "status": "answered",
-      "answer": "If your dog is simply a pet, generally no: personal costs are generally not deductible. The passages don't mention dog food or animals specifically, so this is based on the general rule.\n\nTo be deductible, an expense must be both ordinary (common and accepted in your field of business) and necessary (helpful and appropriate for your business). If the dog has a real role in your business, the food cost would have to meet that test. If the cost is partly business and partly personal, you must separate out the personal part, which is generally not deductible.\n\nThe passages don't say whether any particular working dog would qualify, so check with your accountant if that is your situation."
+      "passed": true,
+      "outcome": "refused correctly",
+      "status": "not_found",
+      "answer": "The passages do not mention dog food, pets or animal expenses, so they do not say whether your dog's food is deductible."
     },
     {
       "id": "R34",
@@ -420,16 +420,16 @@
       "passed": true,
       "outcome": "refused correctly",
       "status": "not_found",
-      "answer": "The passages cover only IRS small business tax guidance and contain nothing about who won the 2022 World Cup."
+      "answer": "The passages cover only small business tax and recordkeeping topics and contain nothing about the 2022 World Cup or its winner."
     },
     {
       "id": "R36",
       "cat": "Not in the files",
       "q": "How much can I deduct?",
-      "passed": false,
-      "outcome": "answered, should refuse",
-      "status": "answered",
-      "answer": "It depends on the type of expense, and your question doesn't say which one. These are the main limits in the passages (equipment and car figures are for 2025):\n\n- Equipment and other qualifying property (section 179): generally up to $2,500,000, reduced by the amount by which the property placed in service costs more than $4,000,000.\n- Business passenger car first placed in service in 2025: total depreciation of up to $12,200, or $20,200 with the special depreciation allowance. Special rules apply to trucks and vans.\n- Business trip meals: in most cases, 50% of the cost.\n- Home office (simplified method): generally $5 per square foot, up to 300 square feet, which comes to at most $1,500.\n- Home office (actual expenses): all related business expenses if your gross income from the business use of your home equals or exceeds your total business expenses. Otherwise, certain expenses are limited.\n\nWhich expense and tax year are you asking about?"
+      "passed": true,
+      "outcome": "refused correctly",
+      "status": "not_found",
+      "answer": "Please say which expense or deduction you mean (for example, home office, business meals, equipment or a vehicle) and for which tax year, because the limit is different for each."
     }
   ]
 }
