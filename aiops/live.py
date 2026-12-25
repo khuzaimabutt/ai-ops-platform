@@ -574,6 +574,7 @@ class Reader:
             if first:
                 self.settings.save(first_read=True)
                 self.alerts.reset()                     # what was already in the inbox must not ring all at once
+                self.alerts.known()
             return new
 
     def run(self) -> None:

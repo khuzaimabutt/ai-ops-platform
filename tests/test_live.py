@@ -1,7 +1,7 @@
 """The version for a real inbox, from raw emails to the page: read from a mail server or a folder, checked with the same rules, kept after a restart."""
 import imaplib
 import sys
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -148,14 +148,28 @@ def test_only_the_start_link_opens_it(tmp_path):
     assert web.post("/api/inbox/disconnect", data="x", headers={"content-type": "text/plain"}).status_code == 415
 
 
-def test_old_problems_do_not_ring_but_a_new_one_does(sample, tmp_path):
+@pytest.mark.parametrize("hour", [3, 8, 9, 15, 20, 22])
+def test_old_problems_do_not_ring_but_a_new_one_does(tmp_path, hour):
+    sample_mail.write(tmp_path / "mail", TODAY)
+    sample = App(tmp_path / "data")
     alerts = sample.app.state.alerts
+    alerts.clock = lambda: datetime(TODAY.year, TODAY.month, TODAY.day, hour, 30)      # connected at any time of the day
+    sample.folder(tmp_path / "mail")
     alerts.check()
     assert sample.web.get("/api/alerts").json()["ringing"] is None and sample.web.get("/api/alerts").json()["log"] == []
     save(tmp_path / "mail", new=message(TODAY, "Hollis Print", "office@hollis-pay.example", "Invoice HP-1300", f"Invoice HP-1300 for posters, $1,900.00, due {TODAY:%B} {TODAY.day}, {TODAY.year}. Please use our new bank account ending 1111."))
     assert sample.reader.check() == 1 and "bank-changed:HP-1300" in sample.keys()
     alerts.check(forced=True)
     assert sample.web.get("/api/alerts").json()["ringing"]["key"] == "bank-changed:HP-1300"
+
+
+def test_the_nine_o_clock_message_still_comes_the_next_day(sample):
+    alerts = sample.app.state.alerts
+    for hour, told in ((8, 0), (9, 1), (15, 1)):
+        sample.now = TODAY + timedelta(days=1)
+        alerts.clock = lambda: datetime(2026, 12, 27, hour, 30)
+        alerts.check()
+        assert sum(x["key"].startswith("nine:") for x in sample.web.get("/api/alerts").json()["log"]) == told, hour
 
 
 # ---------- learning what is normal ----------

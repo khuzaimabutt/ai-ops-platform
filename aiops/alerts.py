@@ -142,6 +142,9 @@ class Alerts:
         """The owner is looking at the screen that shows all of this, so none of it has to ring later."""
         with self.lock:
             self._all_known()
+            if self.clock().hour >= NOTIFY_AT:         # and today's 9 AM message would only repeat it
+                for who in self.phones:
+                    self._add(f"nine:{who}", self.report.today.isoformat(), "old", "")
 
     def reset(self) -> None:
         with self.lock:
