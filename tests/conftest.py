@@ -53,3 +53,13 @@ def pytest_sessionfinish(session, exitstatus):
     new = json.dumps({"passed": total, "total": total})
     if not target.exists() or target.read_text(encoding="utf-8").strip() != new:
         target.write_text(new + "\n", encoding="utf-8")
+
+
+def pytest_runtest_logreport(report):
+    """On GitHub, writes each failed test on the commit's own page, so the reason can be seen without opening the log."""
+    import os
+
+    if report.failed and os.environ.get("GITHUB_ACTIONS"):
+        last = [x[4:] for x in str(report.longrepr).splitlines() if x.startswith("E   ")][:6] or str(report.longrepr).splitlines()[-3:]
+        text = " | ".join(last).replace("%", "%25").replace("\r", " ").replace("\n", " ")[:900]
+        print(f"\n::error file={report.nodeid.split('::')[0]},title={report.nodeid.split('::')[-1]}::{text}", flush=True)
