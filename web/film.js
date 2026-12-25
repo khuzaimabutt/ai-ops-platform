@@ -97,7 +97,7 @@ const film = (() => {
     stop();
     if (document.hidden) { document.addEventListener("visibilitychange", () => play(key, started), { once: true }); return; }      // opened in a background tab: wait until someone looks
     const net = navigator.connection || {};
-    if (net.saveData || /2g|3g/.test(net.effectiveType)) return;
+    if (net.saveData || /2g/.test(net.effectiveType)) return;      // not "3g": browsers also say that about fast internet that is far from the server
     const clip = CLIPS[key], alarm = $(".alarm"), kind = innerWidth < 761 ? "phone" : "computer";
     if (!clip || !alarm || still.matches || words(alarm) !== clip.words) return;
     scrollTo(0, 0); document.documentElement.classList.add("pre");
