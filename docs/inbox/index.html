@@ -14,12 +14,19 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="data:,">
+  <meta name="theme-color" content="#14161b">
+  <link rel="canonical" href="https://khuzaimabutt.github.io/ai-ops-platform/inbox/">
+  <link rel="preload" href="static/media/alder-phone.webp" as="image" media="(max-width: 760px)">
+  <link rel="preload" href="static/media/alder-computer.webp" as="image" media="(min-width: 761px)">
+  <script src="static/first.js"></script>
+  <link rel="icon" href="static/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="static/icon-180.png">
   <link rel="preload" href="static/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="static/report.css">
 </head>
 <body>
-  <div class="demo" id="demo" hidden><div>
+  <noscript><p>This page needs JavaScript. It runs in your browser and sends nothing.</p></noscript>
+  <div class="demo" id="demo"><div>
     <span class="true"><span class="wide">Invented data. Fixed rules, not AI. Never pays a bill or answers an email.</span><span class="small">Invented data. Fixed rules, not AI.</span></span>
     <button id="arrive" hidden><span class="wide">Make a new email arrive</span><span class="small">Try a new email</span></button>
     <button id="reset" class="reset">Reset</button>
@@ -37,6 +44,7 @@
   <main class="work" id="work">
     <section class="list" id="list" aria-label="What needs you"></section>
     <section class="case" id="case" aria-label="The open problem"></section>
+    <a class="own" href="try.html">Check one of your own bills</a>
   </main>
   <dialog id="sheet" aria-labelledby="sheet-title"></dialog>
   <div id="toast" role="status" hidden></div>

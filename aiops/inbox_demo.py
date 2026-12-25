@@ -20,7 +20,8 @@ from .report import PRICE_JUMP
 from .server import create_app
 
 GRACE = {"X-Demo-User": "grace"}
-COPIED = ["report.css", "report.js", "film.js", "fonts/geist-latin.woff2", "fonts/OFL.txt", "media/alder-computer.mp4", "media/alder-phone.mp4", "media/copper-computer.mp4", "media/copper-phone.mp4"]
+COPIED = ["report.css", "report.js", "film.js", "fonts/geist-latin.woff2", "fonts/OFL.txt", "icon.svg", "icon-180.png",
+          *(f"media/{clip}-{size}{kind}" for clip in ("alder", "copper") for size in ("computer", "phone") for kind in (".mp4", ".av1.mp4", ".webp"))]
 CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"
 SITE = "https://khuzaimabutt.github.io/ai-ops-platform/inbox/"
 HEAD = f"""  <meta http-equiv="Content-Security-Policy" content="{CSP}">
@@ -33,7 +34,15 @@ HEAD = f"""  <meta http-equiv="Content-Security-Policy" content="{CSP}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#14161b">
+  <link rel="canonical" href="{SITE}">
+  <link rel="preload" href="static/media/alder-phone.webp" as="image" media="(max-width: 760px)">
+  <link rel="preload" href="static/media/alder-computer.webp" as="image" media="(min-width: 761px)">
+  <script src="static/first.js"></script>
 """
+BAR = '<div class="demo" id="demo" hidden>'             # online it is always the demo, so its bar is there from the first moment
+OWN = '    <a class="own" href="try.html">Check one of your own bills</a>\n'      # the way to the other page
+NO_JS = "  <noscript><p>This page needs JavaScript. It runs in your browser and sends nothing.</p></noscript>\n"
 
 
 class Real:
@@ -100,11 +109,12 @@ def build(out: Path) -> None:
     static = out / "static"
     for name in COPIED:
         (static / name).parent.mkdir(parents=True, exist_ok=True)
-        if name.endswith((".css", ".js", ".txt")):
+        if name.endswith((".css", ".js", ".txt", ".svg")):
             (static / name).write_text((ROOT / "web" / name).read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
         else:
             shutil.copyfile(ROOT / "web" / name, static / name)
-    (static / "server.js").write_text((ROOT / "web" / "inbox-demo" / "server.js").read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
+    for name in ("server.js", "first.js"):
+        (static / name).write_text((ROOT / "web" / "inbox-demo" / name).read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
     (static / "data.js").write_text("// Recorded from the real app by `python -m aiops build-inbox-demo`. Invented data.\nconst RECORDED = " + json.dumps(record(), ensure_ascii=False, indent=1) + ";\n", encoding="utf-8", newline="\n")
     for name in TRY:
         (static / name).write_text((ROOT / "web" / "inbox-demo" / name).read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
@@ -112,12 +122,13 @@ def build(out: Path) -> None:
     own = (ROOT / "web" / "inbox-demo" / "try.html").read_text(encoding="utf-8")
     if own.count('  <link rel="icon"') != 1:
         raise RuntimeError("web/inbox-demo/try.html changed: update aiops/inbox_demo.py")
-    policy = f'  <meta http-equiv="Content-Security-Policy" content="{CSP}">\n  <meta name="description" content="Paste a bill and see if the bank account, the sender or the price changed. It runs in your browser and sends nothing.">\n'
+    policy = f'  <meta http-equiv="Content-Security-Policy" content="{CSP}">\n  <meta name="description" content="Paste a bill and see if the bank account, the sender or the price changed. It runs in your browser and sends nothing.">\n  <meta name="theme-color" content="#14161b">\n  <link rel="canonical" href="{SITE}try.html">\n'
     (out / "try.html").write_text(own.replace('  <link rel="icon"', policy + '  <link rel="icon"'), encoding="utf-8", newline="\n")
     shutil.copyfile(ROOT / "web" / "inbox-demo" / "preview.jpg", out / "preview.jpg")
     page = (ROOT / "web" / "report.html").read_text(encoding="utf-8")
     first = '  <script src="static/film.js"></script>\n'
-    if page.count(first) != 1 or page.count('  <link rel="icon"') != 1 or '"/' in page:
+    if page.count(first) != 1 or page.count('  <link rel="icon"') != 1 or page.count(BAR) != 1 or page.count("<body>\n") != 1 or page.count("  </main>\n") != 1 or '"/' in page:
         raise RuntimeError("web/report.html changed: update aiops/inbox_demo.py")
     page = page.replace(first, '  <script src="static/data.js"></script>\n  <script src="static/server.js"></script>\n' + first).replace('  <link rel="icon"', HEAD + '  <link rel="icon"')
+    page = page.replace(BAR, BAR.replace(" hidden", "")).replace("<body>\n", "<body>\n" + NO_JS).replace("  </main>\n", OWN + "  </main>\n")
     (out / "index.html").write_text(page, encoding="utf-8", newline="\n")

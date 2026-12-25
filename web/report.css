@@ -239,8 +239,19 @@ dialog::backdrop { background: rgba(28, 32, 38, .5); }
 .logline small { margin-left: auto; color: var(--soft); font-size: 14px; }
 #toast { position: fixed; z-index: 90; left: 50%; top: 50px; transform: translateX(-50%); background: var(--ink); color: #fff; border-radius: 10px; padding: 12px 18px; max-width: calc(100vw - 32px); width: max-content; }
 
+/* online only: the way to the page for the visitor's own bill, in the empty strip at the bottom */
+.work { position: relative; }
+.own { position: absolute; left: 14px; bottom: 5px; font-size: 13px; line-height: 18px; color: var(--onDesk); text-decoration: underline; text-underline-offset: 3px; }
+.own:hover { color: var(--ink); }
+html.pre .own { visibility: hidden; }
+@media (max-width: 1220px) { .own { left: 42px; } }
+@media (max-width: 760px) { .own { position: static; display: block; padding: 15px 0 13px; text-align: center; } }
+
 /* the opening film: all of this is removed when it ends */
 .film { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; overflow: hidden; background: var(--desk); pointer-events: none; }
+html.first body::after { content: ""; position: fixed; inset: 40px 0 0; z-index: 39; background: var(--desk) url(media/alder-computer.webp) center / cover no-repeat; pointer-events: none; }      /* online: the film's first picture, until the film is here */
+@media (max-height: 740px) and (min-width: 761px) { html.first body::after { top: 34px; } }
+@media (max-width: 760px) { html.first body::after { top: 58px; background-image: url(media/alder-phone.webp); } }
 .film video { position: absolute; width: 100%; height: 100%; object-fit: cover; }
 .hero { position: fixed; z-index: 60; background: var(--hot); color: #fff; overflow: hidden; transform-origin: 0 0; will-change: transform; pointer-events: none; }
 .hero .alarm { background: none; box-shadow: none; visibility: visible !important; }

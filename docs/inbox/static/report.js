@@ -333,5 +333,6 @@ async function start() {
     $("case").replaceChildren(el("div", { class: "calm" }, el("h2", {}, e.status === 403 ? "This page is for the owner" : e.status === 401 ? "Please sign in first" : "The page could not load"),
       e.status ? el("p", {}, el("a", { href: "/" }, "Go to the main page")) : el("p", {}, "Check that the app is running, then try again."), e.status ? "" : el("button", { class: "btn main", onclick: start }, "Try again")));
   }
+  if (!film.active) document.documentElement.classList.remove("first");      // the film did not take over from its first picture
 }
 start();

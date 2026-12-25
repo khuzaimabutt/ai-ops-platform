@@ -20,7 +20,7 @@ const film = (() => {
   function stop() {
     cancelAnimationFrame(raf); clearTimeout(wait);
     if (video) { video.onended = video.onerror = video.onplaying = video.onwaiting = null; video.pause(); video = null; }
-    document.documentElement.classList.remove("pre");
+    document.documentElement.classList.remove("pre", "first");
     $$(".film, .hero, .under, .hl, .dg").forEach((e) => e.remove());
     if (S) $$(".top, .notes, mark, .alarm .swap p > b, .mail, .case, .stand, .alarm, .decide, .list h1, .list .sum, .group, .row, .done, .quiet").forEach((e) => e.removeAttribute("style"));
     S = box = null;
@@ -102,9 +102,13 @@ const film = (() => {
     if (!clip || !alarm || still.matches || words(alarm) !== clip.words) return;
     scrollTo(0, 0); document.documentElement.classList.add("pre");
     box = div("film"); box.style.top = ($("#demo").hidden ? 0 : $("#demo").getBoundingClientRect().bottom) + "px";
-    video = document.createElement("video"); video.muted = video.defaultMuted = video.playsInline = video.autoplay = true; video.preload = "auto";      // autoplay starts by itself once the browser expects no pauses
-    video.src = `static/media/${clip.file}-${kind}.mp4`;
+    const name = `${clip.file}-${kind}`, begun = typeof opening === "undefined" ? {} : opening, early = begun.name === name ? begun.video : null;      // the online copy starts loading the first film before this file is here
+    begun.late = true; begun.video = null;
+    video = early || document.createElement("video"); video.poster = `static/media/${name}.webp`;
+    video.muted = video.defaultMuted = video.playsInline = video.autoplay = true; video.preload = "auto";      // autoplay starts by itself once the browser expects no pauses
+    if (!early) video.src = `static/media/${name}${begun.light ? ".av1" : ""}.mp4`;
     box.append(video); document.body.append(box);
+    if (early && early.readyState === 4) early.play().catch(stop);
     video.onended = () => land(kind); video.onerror = stop;
     let patience = 500, stuck = 0;
     wait = setTimeout(stop, 2000);                      // a slow connection gets the page, not a wait

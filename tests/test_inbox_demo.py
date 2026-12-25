@@ -35,10 +35,10 @@ def built(tmp_path_factory):
 def test_the_online_copy_is_up_to_date(built):
     """If this fails: python -m aiops build-inbox-demo"""
     files = {p.relative_to(built).as_posix() for p in built.rglob("*") if p.is_file()}
-    assert files == {p.relative_to(SITE).as_posix() for p in SITE.rglob("*") if p.is_file()} and len(files) == len(COPIED) + len(TRY) + 6
+    assert files == {p.relative_to(SITE).as_posix() for p in SITE.rglob("*") if p.is_file()} and len(files) == len(COPIED) + len(TRY) + 7
     for name in files:
         a, b = built / name, SITE / name
-        same = a.read_bytes() == b.read_bytes() if name.endswith((".mp4", ".jpg", ".woff2")) else a.read_text(encoding="utf-8") == b.read_text(encoding="utf-8")
+        same = a.read_bytes() == b.read_bytes() if name.endswith((".mp4", ".jpg", ".webp", ".png", ".woff2")) else a.read_text(encoding="utf-8") == b.read_text(encoding="utf-8")
         assert same, f"{name} is out of date"
 
 
@@ -52,10 +52,22 @@ def test_nothing_private_or_from_this_computer_is_in_it():
 def test_the_scripts_of_the_online_copy_load_together(built):
     """Browsers refuse a script that declares a name another script on the page already has."""
     names = re.findall(r'<script src="static/([^"]+)"', (built / "index.html").read_text(encoding="utf-8"))
-    assert names[:2] == ["data.js", "server.js"] and "report.js" in names
+    assert names[:3] == ["first.js", "data.js", "server.js"] and "report.js" in names
     joined = "\n".join((built / "static" / n).read_text(encoding="utf-8") for n in names)
     run = subprocess.run(["node", "--check", "-"], input=joined, capture_output=True, text=True, encoding="utf-8", timeout=30)
     assert run.returncode == 0, run.stderr[-400:]
+
+
+def test_the_first_moment_online_is_not_empty(built):
+    """The bar and the film's first picture are there before any data, and every film has a light file and a first picture."""
+    page, css = (built / "index.html").read_text(encoding="utf-8"), (built / "static" / "report.css").read_text(encoding="utf-8")
+    assert '<div class="demo" id="demo">' in page and page.index("static/first.js") < page.index("static/report.css") < page.index("static/data.js")
+    assert '<a class="own" href="try.html">' in page and 'href="index.html"' in (built / "try.html").read_text(encoding="utf-8")      # each page leads to the other
+    for size in ("phone", "computer"):
+        assert f'href="static/media/alder-{size}.webp" as="image"' in page and f"url(media/alder-{size}.webp)" in css
+        for clip in ("alder", "copper"):
+            full, light, picture = ((built / "static" / "media" / f"{clip}-{size}{kind}").stat().st_size for kind in (".mp4", ".av1.mp4", ".webp"))
+            assert light < 0.6 * full and picture < 25_000
 
 
 def steps(seed: int) -> list:
