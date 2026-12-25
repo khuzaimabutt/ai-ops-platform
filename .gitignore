@@ -9,3 +9,10 @@ data/models/
 .pytest_cache/
 .serverpid
 reports/runs/
+# what `aiops live` keeps about a real inbox must never be committed
+mail-password.bin
+page-key.txt
+last-run.txt
+my-inbox-data/
+made-up-emails/
+*.mbox

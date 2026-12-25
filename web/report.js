@@ -117,6 +117,7 @@ function message(m, i) {
   return el("article", { class: "msg" }, el("h3", {}, m.label, el("time", {}, m.date)),
     el("p", { class: "from" }, "From ", sender ? el("b", {}, sender) : el("b", {}, m.address.slice(0, at), el("mark", { class: m.old ? "was" : "" }, m.sender_mark)), isNew ? el("span", { class: "new" }, "New sender address") : null),
     m.trick ? el("p", { class: "trick" }, "This email also has text written to trick AI tools. It was ignored.") : null,
+    m.picture ? el("p", { class: "trick" }, "Read from a picture. Check the numbers in the original yourself.") : null,
     el("div", { class: "text" }, ...m.paras.map((p) => el("p", {}, ...marked(p, m.marks, m.old ? "was" : "")))),
     m.cut ? el("button", { class: "whole", onclick: () => wholeEmail(m) }, "Read the whole email") : null);
 }
@@ -126,7 +127,7 @@ function moreMenu(i) {
   const toggle = (open) => { menu.hidden = !open; more.setAttribute("aria-expanded", String(open)); if (open) menu.firstChild.focus(); };
   const add = (label, fn) => menu.append(el("button", { onclick: () => { toggle(false); fn(); } }, label));
   if (i.compare) add("See both bills", () => bothBills(i));
-  for (const m of i.mails) add(i.mails.length > 1 ? `Read the whole email, ${m.date}` : "Read the whole email", () => wholeEmail(m));
+  for (const m of i.mails) if (m.id) add(i.mails.filter((x) => x.id).length > 1 ? `Read the whole email, ${m.date}` : "Read the whole email", () => wholeEmail(m));
   if (i.reply) add("Write to them", () => letterSheet("A message to send yourself", i.reply, "Nothing is sent from here."));
   if (i.can_snooze) add("Remind me tomorrow", () => act(i.key, "snooze", {}));
   const box = el("div", { class: "menu-box" }, more, menu);
@@ -298,18 +299,25 @@ $("reset").addEventListener("click", guard(async () => {
 $("morning").addEventListener("click", guard(async () => {
   const m = await api("/api/report/morning");
   sheet("Morning email", el("div", { class: "letter" }, el("dl", {}, el("dt", {}, "Subject"), el("dd", {}, m.subject)), el("div", { class: "body" }, m.body)),
-    el("p", { class: "legend" }, "This is a preview. The demo is not connected to email, so it is never sent."), el("br"));
+    el("p", { class: "legend" }, `This is a preview. ${demo ? "The demo is not connected to email, so it is" : "This app cannot send email, so it is"} never sent.`), el("br"));
 }));
 
 // ---------- start ----------
 async function load() {
   view = await api("/api/report");
   $("day").textContent = view.today_text;
+  if (typeof liveHead === "function") liveHead();
 }
 async function start() {
   const slow = setTimeout(() => $("case").replaceChildren(el("div", { class: "calm" }, el("p", {}, "Opening your report…"))), 600);
   try {
-    demo = (await api("/api/mode")).mode === "demo";
+    const mode = (await api("/api/mode")).mode;
+    demo = mode === "demo";
+    if (mode === "live") {                                         // a real inbox on the owner's own computer
+      await new Promise((ok, bad) => document.head.append(el("script", { src: "static/live.js", onload: ok, onerror: () => bad(new Error("A part of the page is missing.")) })));
+      clearTimeout(slow);
+      return await startLive();
+    }
     if (demo) headers["X-Demo-User"] = "grace";                     // the owner. With real sign-in, the server decides who you are.
     $("demo").hidden = !demo;
     await load();

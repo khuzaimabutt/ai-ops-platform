@@ -132,8 +132,16 @@ class Alerts:
         self.db.run("CREATE TABLE IF NOT EXISTS alerts (key TEXT, level TEXT, status TEXT, rings INTEGER, forced INTEGER, next_at TEXT, at TEXT, title TEXT, PRIMARY KEY (key, level))")
         if not self.db.one("SELECT 1 FROM alerts WHERE key='start'"):
             self._add("start", "", "old", "")          # what is already in the books on day one must not ring all at once
-            for i in self.report.open_items():
-                self._add(i["key"], level(i), "old", i["title"])
+            self._all_known()
+
+    def _all_known(self) -> None:
+        for i in self.report.open_items():
+            self._add(i["key"], level(i), "old", i["title"])
+
+    def known(self) -> None:
+        """The owner is looking at the screen that shows all of this, so none of it has to ring later."""
+        with self.lock:
+            self._all_known()
 
     def reset(self) -> None:
         with self.lock:

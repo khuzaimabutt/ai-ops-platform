@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -28,7 +29,8 @@ def build(no_dense: bool = False) -> tuple[Index, dict]:
 
 def main(argv: list[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):
-        stream.reconfigure(encoding="utf-8", errors="replace")
+        if stream:                                     # none when it was started without a window
+            stream.reconfigure(encoding="utf-8", errors="replace")
     p = argparse.ArgumentParser(prog="aiops")
     sub = p.add_subparsers(dest="cmd", required=True)
     common = argparse.ArgumentParser(add_help=False)
@@ -61,6 +63,11 @@ def main(argv: list[str] | None = None) -> int:
     br.add_argument("--out", default=str(ROOT / "docs" / "demo"))
     bd = sub.add_parser("build-inbox-demo", help="build the free online copy of the owner's page into docs/inbox")
     bd.add_argument("--out", default=str(ROOT / "docs" / "inbox"))
+    lv = sub.add_parser("live", help="the owner's page on your own inbox, only on this computer")
+    lv.add_argument("--folder", default=os.environ.get("AIOPS_LIVE_DIR") or str(Path.home() / "inbox-check-data"), help="where your emails and decisions are kept")
+    lv.add_argument("--port", type=int, default=8130)
+    lv.add_argument("--no-browser", action="store_true")
+    lv.add_argument("--browser", default="", help="the program that opens the page, instead of the usual browser")
     sp = sub.add_parser("set-password", help="set or change one person's password (you type it at a hidden prompt)")
     sp.add_argument("user")
     sp.add_argument("--show-hash", action="store_true", help="also print the hash, to paste into a host setting")
@@ -125,7 +132,6 @@ def main(argv: list[str] | None = None) -> int:
 
         from .server import create_app
 
-        import os
 
         mode = os.environ.get("AIOPS_AUTH", "demo").lower()
         if args.host not in ("127.0.0.1", "localhost", "::1") and mode != "password" and os.environ.get("AIOPS_PUBLIC_DEMO") != "1":
@@ -151,6 +157,10 @@ def main(argv: list[str] | None = None) -> int:
         from . import gate
 
         return gate.run_gate(args.jobs)
+    if args.cmd == "live":
+        from .live import main as live_main
+
+        return live_main(args.folder, args.port, not args.no_browser, args.browser)
     if args.cmd == "build-inbox-demo":
         from . import inbox_demo
 

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Check your own bill · What needs you (demo)</title>
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="static/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="static/report.css">
+  <link rel="stylesheet" href="static/try.css">
+</head>
+<body class="trying">
+  <div class="demo"><div>
+    <span class="true"><span class="wide">Runs only in this page. What you paste is not sent or saved. Fixed rules, not AI.</span><span class="small">Nothing is sent or saved.</span></span>
+    <a class="by" href="index.html">See the full demo</a>
+    <span class="by">Built by Khuzaima Atiq. <a href="https://www.linkedin.com/in/khuzaimaatiq" target="_blank" rel="noopener noreferrer">What should yours do?</a></span>
+  </div></div>
+  <main class="try">
+    <form id="form">
+      <h1>Check one of your own bills</h1>
+      <p class="sum">Paste the text of an email with a bill in it. With an older bill from the same company, it can also see what changed.</p>
+      <label for="now">The new bill</label>
+      <textarea id="now" spellcheck="false" autocomplete="off" aria-describedby="hint"></textarea>
+      <label for="old">An older bill from them <span>(you can leave this empty)</span></label>
+      <textarea id="old" spellcheck="false" autocomplete="off"></textarea>
+      <small id="hint">If you copy the lines with “From:” and “Date:” too, it checks those as well.</small>
+      <div class="go"><button class="btn main" type="submit">Check it</button><button class="link" type="button" id="example">Use an example</button><button class="link" type="button" id="clear">Clear</button></div>
+      <noscript><p class="problem">This page needs JavaScript to read what you paste.</p></noscript>
+    </form>
+    <section id="result" aria-live="polite" aria-label="What it found"></section>
+  </main>
+  <script src="static/patterns.js"></script>
+  <script src="static/read.js"></script>
+  <script src="static/try.js"></script>
+</body>
+</html>

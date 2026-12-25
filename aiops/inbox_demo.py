@@ -7,13 +7,16 @@ It starts the real app, looks at every email, bill and decision, and saves what 
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import tempfile
 from pathlib import Path
 
 from fastapi.testclient import TestClient
 
+from . import billread
 from .app import ROOT, build_state
+from .report import PRICE_JUMP
 from .server import create_app
 
 GRACE = {"X-Demo-User": "grace"}
@@ -82,6 +85,17 @@ def record() -> dict:
     return out
 
 
+TRY = ["read.js", "try.js", "try.css"]                 # the page where a visitor checks their own bill
+
+
+def patterns() -> dict:
+    """The patterns of the bill reader, so the browser uses exactly the ones the app uses."""
+    js = lambda p: [p.pattern.replace("(?P<", "(?<"), "".join(f for f, on in (("i", re.I), ("s", re.S), ("m", re.M)) if p.flags & on)]
+    names = {"MONEY": billread.MONEY, "BILL": billread.BILL, "PAID": billread.PAID, "NOT_BILL": billread.NOT_BILL, "CHANGED": billread.CHANGED, "SUB": billread._SUB, "DUE": billread._DUE, "BY": billread._BY, "NET": billread._NET, "NOW": billread._NOW,
+             "ISSUED": billread._ISSUED, "IBAN": billread._IBAN, "ENDING": billread._ENDING, "ACCOUNT": billread._ACCOUNT, "BANK": billread._BANK, "THEIRS": billread._THEIRS, "PAY_TO": billread._PAY_TO}
+    return {"one": {k: js(p) for k, p in names.items()}, "totals": [js(p) for p in billread._TOTALS], "numbers": [js(p) for p in billread._NUMBER], "months": list(billread.MONTHS.items()), "signs": billread.SIGNS, "unnamed": billread.UNNAMED, "price_jump": PRICE_JUMP}
+
+
 def build(out: Path) -> None:
     static = out / "static"
     for name in COPIED:
@@ -92,6 +106,14 @@ def build(out: Path) -> None:
             shutil.copyfile(ROOT / "web" / name, static / name)
     (static / "server.js").write_text((ROOT / "web" / "inbox-demo" / "server.js").read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
     (static / "data.js").write_text("// Recorded from the real app by `python -m aiops build-inbox-demo`. Invented data.\nconst RECORDED = " + json.dumps(record(), ensure_ascii=False, indent=1) + ";\n", encoding="utf-8", newline="\n")
+    for name in TRY:
+        (static / name).write_text((ROOT / "web" / "inbox-demo" / name).read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
+    (static / "patterns.js").write_text("// Written by `python -m aiops build-inbox-demo` from aiops/billread.py.\nconst PATTERNS = " + json.dumps(patterns(), ensure_ascii=False, indent=1) + ";\n", encoding="utf-8", newline="\n")
+    own = (ROOT / "web" / "inbox-demo" / "try.html").read_text(encoding="utf-8")
+    if own.count('  <link rel="icon"') != 1:
+        raise RuntimeError("web/inbox-demo/try.html changed: update aiops/inbox_demo.py")
+    policy = f'  <meta http-equiv="Content-Security-Policy" content="{CSP}">\n  <meta name="description" content="Paste a bill and see if the bank account, the sender or the price changed. It runs in your browser and sends nothing.">\n'
+    (out / "try.html").write_text(own.replace('  <link rel="icon"', policy + '  <link rel="icon"'), encoding="utf-8", newline="\n")
     shutil.copyfile(ROOT / "web" / "inbox-demo" / "preview.jpg", out / "preview.jpg")
     page = (ROOT / "web" / "report.html").read_text(encoding="utf-8")
     first = '  <script src="static/film.js"></script>\n'

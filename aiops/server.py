@@ -59,6 +59,80 @@ def answer_view(a: Answer, user: User) -> dict:
             "can_request_export": a.status == "needs_approval" and ROLE_RANK.get(user.role, 0) >= ROLE_RANK["staff"]}
 
 
+async def body(request: Request) -> dict:
+    try:
+        data = await request.json()
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        raise HTTPException(400, "Invalid JSON.") from None
+    if not isinstance(data, dict):
+        raise HTTPException(400, "Expected a JSON object.")
+    return data
+
+
+def field(data: dict, name: str, required: bool = True) -> str:
+    value = data.get(name)
+    if value is None and not required:
+        return ""
+    if not isinstance(value, str):
+        raise HTTPException(400, f"{name!r} must be text.")
+    return value.strip()
+
+
+def run(fn, *args):
+    try:
+        return fn(*args)
+    except PermissionError as e:
+        raise HTTPException(403, str(e)) from None
+    except (AgentError, ReportError, LedgerError) as e:
+        raise HTTPException(400, str(e)) from None
+    except KeyError:
+        raise HTTPException(404, "Not found.") from None
+
+
+def report_routes(app: FastAPI, report: Report, alerts: Alerts, current_user) -> None:
+    """The owner's page. The demo and the version for a real inbox share these."""
+    @app.get("/api/report")
+    def report_view(x_demo_user: str | None = Header(None)):
+        return run(report.view, current_user(x_demo_user))
+
+    @app.get("/api/report/morning")
+    def report_morning(x_demo_user: str | None = Header(None)):
+        return run(report.morning_email, current_user(x_demo_user))
+
+    @app.get("/api/report/email/{mid}")
+    def report_email(mid: str, x_demo_user: str | None = Header(None)):
+        return run(report.email, current_user(x_demo_user), mid)
+
+    @app.get("/api/report/bill/{bid:path}")
+    def report_bill(bid: str, x_demo_user: str | None = Header(None)):
+        return run(report.bill, current_user(x_demo_user), bid)
+
+    @app.post("/api/report/act")
+    async def report_act(request: Request, x_demo_user: str | None = Header(None)):
+        u = current_user(x_demo_user)
+        data = await body(request)
+        return run(report.act, u, field(data, "key"), field(data, "action"), field(data, "note", required=False), field(data, "reply", required=False))
+
+    @app.get("/api/alerts")
+    def alerts_view(x_demo_user: str | None = Header(None)):
+        return run(alerts.view, current_user(x_demo_user))
+
+    @app.post("/api/alerts/answer")
+    async def alerts_answer(request: Request, x_demo_user: str | None = Header(None)):
+        u = current_user(x_demo_user)
+        return await run_in_threadpool(run, alerts.answer, u, field(await body(request), "answer"))
+
+    @app.post("/api/alerts/phone")
+    async def alerts_phone(request: Request, x_demo_user: str | None = Header(None)):
+        u = current_user(x_demo_user)
+        data = await body(request)
+        return await run_in_threadpool(run, alerts.set_phone, u, field(data, "action"), field(data, "who"))
+
+    @app.get("/report")
+    def report_page():
+        return FileResponse(WEB / "report.html")
+
+
 def create_app(state: State | None = None, allowed_hosts: set[str] | None = None, auth_mode: str | None = None, data_dir: Path | None = None) -> FastAPI:
     st = state or build_state()
     mode = (auth_mode or os.environ.get("AIOPS_AUTH", "demo")).lower()
@@ -127,33 +201,6 @@ def create_app(state: State | None = None, allowed_hosts: set[str] | None = None
         if len(q) >= AI_CALLS_PER_MINUTE:
             raise HTTPException(429, "Too many requests. Please wait a minute.")
         q.append(now)
-
-    async def body(request: Request) -> dict:
-        try:
-            data = await request.json()
-        except (json.JSONDecodeError, UnicodeDecodeError):
-            raise HTTPException(400, "Invalid JSON.") from None
-        if not isinstance(data, dict):
-            raise HTTPException(400, "Expected a JSON object.")
-        return data
-
-    def field(data: dict, name: str, required: bool = True) -> str:
-        value = data.get(name)
-        if value is None and not required:
-            return ""
-        if not isinstance(value, str):
-            raise HTTPException(400, f"{name!r} must be text.")
-        return value.strip()
-
-    def run(fn, *args):
-        try:
-            return fn(*args)
-        except PermissionError as e:
-            raise HTTPException(403, str(e)) from None
-        except (AgentError, ReportError, LedgerError) as e:
-            raise HTTPException(400, str(e)) from None
-        except KeyError:
-            raise HTTPException(404, "Not found.") from None
 
     # ---------- people ----------
     @app.get("/api/mode")
@@ -256,50 +303,11 @@ def create_app(state: State | None = None, allowed_hosts: set[str] | None = None
         return run(st.agent.decide, u, step_id, field(data, "decision"), field(data, "note", required=False))
 
     # ---------- the owner's report ----------
-    @app.get("/api/report")
-    def report_view(x_demo_user: str | None = Header(None)):
-        return run(report.view, current_user(x_demo_user))
-
-    @app.get("/api/report/morning")
-    def report_morning(x_demo_user: str | None = Header(None)):
-        return run(report.morning_email, current_user(x_demo_user))
-
-    @app.get("/api/report/email/{mid}")
-    def report_email(mid: str, x_demo_user: str | None = Header(None)):
-        return run(report.email, current_user(x_demo_user), mid)
-
-    @app.get("/api/report/bill/{bid}")
-    def report_bill(bid: str, x_demo_user: str | None = Header(None)):
-        return run(report.bill, current_user(x_demo_user), bid)
-
-    @app.post("/api/report/act")
-    async def report_act(request: Request, x_demo_user: str | None = Header(None)):
-        u = current_user(x_demo_user)
-        data = await body(request)
-        return run(report.act, u, field(data, "key"), field(data, "action"), field(data, "note", required=False), field(data, "reply", required=False))
-
-    @app.get("/api/alerts")
-    def alerts_view(x_demo_user: str | None = Header(None)):
-        return run(alerts.view, current_user(x_demo_user))
-
-    @app.post("/api/alerts/answer")
-    async def alerts_answer(request: Request, x_demo_user: str | None = Header(None)):
-        u = current_user(x_demo_user)
-        return await run_in_threadpool(run, alerts.answer, u, field(await body(request), "answer"))
-
-    @app.post("/api/alerts/phone")
-    async def alerts_phone(request: Request, x_demo_user: str | None = Header(None)):
-        u = current_user(x_demo_user)
-        data = await body(request)
-        return await run_in_threadpool(run, alerts.set_phone, u, field(data, "action"), field(data, "who"))
+    report_routes(app, report, alerts, current_user)
 
     @app.post("/api/demo/arrive")
     async def demo_arrive(request: Request, x_demo_user: str | None = Header(None)):
         return await run_in_threadpool(run, alerts.arrive, current_user(x_demo_user))
-
-    @app.get("/report")
-    def report_page():
-        return FileResponse(WEB / "report.html")
 
     # ---------- looking ----------
     @app.get("/api/ledger")

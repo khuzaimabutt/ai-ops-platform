@@ -200,6 +200,7 @@ const RECORDED = {
      "waiting": null,
      "amount_c": 48000,
      "amount": "$480.00",
+     "cur": "$",
      "action": {
       "label": "Hold this bill",
       "does": [
@@ -317,6 +318,7 @@ const RECORDED = {
      "waiting": 74,
      "amount_c": 31240,
      "amount": "$312.40",
+     "cur": "$",
      "action": {
       "label": "I checked the bank, approve it",
       "does": [
@@ -443,6 +445,7 @@ const RECORDED = {
      "waiting": null,
      "amount_c": 2243000,
      "amount": "$22,430.00",
+     "cur": "$",
      "action": {
       "label": "I checked, it's paid",
       "does": [
@@ -551,6 +554,7 @@ const RECORDED = {
      "waiting": 4,
      "amount_c": 0,
      "amount": null,
+     "cur": "$",
      "action": {
       "label": "I've replied",
       "does": [
@@ -641,6 +645,7 @@ const RECORDED = {
      "waiting": null,
      "amount_c": 21450,
      "amount": "$214.50",
+     "cur": "$",
      "action": {
       "label": "Hold this bill",
       "does": [
@@ -759,6 +764,7 @@ const RECORDED = {
      "waiting": null,
      "amount_c": 6000,
      "amount": "$60.00",
+     "cur": "$",
      "action": {
       "label": "Hold this bill",
       "does": [
@@ -856,6 +862,7 @@ const RECORDED = {
      "waiting": 12,
      "amount_c": 0,
      "amount": null,
+     "cur": "$",
      "action": {
       "label": "I've replied",
       "does": [
@@ -1140,6 +1147,7 @@ const RECORDED = {
      "waiting": null,
      "amount_c": 126000,
      "amount": "$1,260.00",
+     "cur": "$",
      "action": {
       "label": "Hold this bill",
       "does": [
@@ -1258,6 +1266,7 @@ const RECORDED = {
      "waiting": null,
      "amount_c": 48000,
      "amount": "$480.00",
+     "cur": "$",
      "action": {
       "label": "Hold this bill",
       "does": [
@@ -1375,6 +1384,7 @@ const RECORDED = {
      "waiting": 74,
      "amount_c": 31240,
      "amount": "$312.40",
+     "cur": "$",
      "action": {
       "label": "I checked the bank, approve it",
       "does": [
@@ -1501,6 +1511,7 @@ const RECORDED = {
      "waiting": null,
      "amount_c": 2243000,
      "amount": "$22,430.00",
+     "cur": "$",
      "action": {
       "label": "I checked, it's paid",
       "does": [
@@ -1609,6 +1620,7 @@ const RECORDED = {
      "waiting": 4,
      "amount_c": 0,
      "amount": null,
+     "cur": "$",
      "action": {
       "label": "I've replied",
       "does": [
@@ -1699,6 +1711,7 @@ const RECORDED = {
      "waiting": null,
      "amount_c": 21450,
      "amount": "$214.50",
+     "cur": "$",
      "action": {
       "label": "Hold this bill",
       "does": [
@@ -1817,6 +1830,7 @@ const RECORDED = {
      "waiting": null,
      "amount_c": 6000,
      "amount": "$60.00",
+     "cur": "$",
      "action": {
       "label": "Hold this bill",
       "does": [
@@ -1914,6 +1928,7 @@ const RECORDED = {
      "waiting": 12,
      "amount_c": 0,
      "amount": null,
+     "cur": "$",
      "action": {
       "label": "I've replied",
       "does": [

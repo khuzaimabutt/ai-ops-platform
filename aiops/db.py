@@ -50,5 +50,5 @@ def to_cents(value) -> int:
         raise ValueError(f"{value!r} is not a valid amount (use at most 2 decimals)") from None
 
 
-def usd(cents: int) -> str:
-    return f"${cents / 100:,.2f}"
+def usd(cents: int, sign: str = "$") -> str:
+    return f"{sign}{cents / 100:,.2f}"

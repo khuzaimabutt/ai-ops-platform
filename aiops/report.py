@@ -14,6 +14,7 @@ from pathlib import Path
 from . import policy
 from .access import User
 from .answer import _INJECTION
+from .billread import UNNAMED
 from .audit import Audit
 from .corpus import Doc
 from .db import DB, usd
@@ -89,6 +90,8 @@ def parse_thread(doc: Doc) -> list[dict]:
 
 
 class Report:
+    signed, went = f"Grace Lindqvist\n{FIRM}", "went to"      # who signs a drafted message, and what is known about the accounts on earlier bills
+
     def __init__(self, db: DB, audit: Audit, docs: list[Doc], inbox: Path, today: date | None = None, hold: bool = False) -> None:
         """hold: keep back the emails marked "arrives_in_demo" until `arrive` is called, so a new email can be shown arriving."""
         self.db, self.audit = db, audit
@@ -133,6 +136,13 @@ class Report:
         self.db.run("DROP TABLE IF EXISTS report_arrived")
         self.create_tables()
 
+    # ---------- what the version for real email does differently ----------
+    strict, first_why, first_headline, first_fact = False, "You have never had a bill from this company before.", "You have never had a bill from them", "Bills before"
+
+    @staticmethod
+    def _stranger(address: str, known: list[str]) -> bool:
+        return address not in known
+
     # ---------- finding ----------
     def _mail(self, mid: str | None, quote: str, label: str = "Open email") -> list[dict]:
         m = self.emails.get(mid or "")
@@ -140,11 +150,14 @@ class Report:
             return []
         return [{"id": mid, "quote": quote, "label": label}]
 
+    def _letter(self, m: dict) -> list[str]:
+        return letter(m["body"])
+
     def _show(self, ref: dict, label: str, old: bool = False, sender: str = "", marks: tuple = ()) -> dict:
         """One email as the screen shows it: the words that matter are marked, a long email is cut to the part around them."""
         m = self.emails[ref["id"]]
         whole = [p.strip() for p in m["body"].split("\n\n") if p.strip()]
-        paras = letter(m["body"])
+        paras = self._letter(m)
         if not any(ref["quote"] in p for p in paras):
             paras = whole
         if sum(map(len, paras)) > SHOW_MAX:
@@ -152,14 +165,14 @@ class Report:
             at = next((n for n, p in enumerate(paras) if ref["quote"] in p), 0)
             paras = paras[max(0, at - 1):at + 1]
         return {"id": ref["id"], "label": label, "date": nice(date.fromisoformat(m["date"])), "from": m["from"], "address": m.get("address"), "sender_mark": sender, "old": old,
-                "paras": paras, "marks": [ref["quote"], *marks], "cut": sum(map(len, paras)) < sum(map(len, letter(m["body"]))),
+                "paras": paras, "marks": [ref["quote"], *marks], "cut": sum(map(len, paras)) < sum(map(len, self._letter(m))),
                 "trick": bool(_INJECTION.search(m["body"]))}
 
     def _item(self, key: str, kind: str, title: str, why: str, due: date | None, since: date | None, amount_c: int, action: dict, **extra) -> dict:
         late = (self.today - due).days if due else None
         waiting = (self.today - since).days if since else None
         if due is None:
-            bucket = "soon" if (waiting or 0) >= UNDATED_SOON_DAYS else "wait"
+            bucket = "now" if kind in STOPPABLE else "soon" if (waiting or 0) >= UNDATED_SOON_DAYS else "wait"      # a suspicious bill without a date could be paid any day
             when = {"number": None, "text": "No date given"}
         elif late > 0:
             bucket, when = "now", {"number": late, "text": "day late" if late == 1 else "days late"}
@@ -167,8 +180,9 @@ class Report:
             bucket, when = "now", {"number": None, "text": "Due today"}
         else:
             bucket, when = ("soon" if -late <= SOON_DAYS else "wait"), {"number": -late, "text": "day left" if late == -1 else "days left"}
+        cur = extra.pop("cur", "$")
         item = {"key": key, "kind": kind, "title": title, "why": why, "bucket": bucket, "when": when, "due": due.isoformat() if due else None, "late": late,
-                "waiting": waiting, "amount_c": amount_c, "amount": usd(amount_c) if amount_c else None, "action": action,
+                "waiting": waiting, "amount_c": amount_c, "amount": usd(amount_c, cur) if amount_c else None, "cur": cur, "action": action,
                 "emails": [], "bills": [], "compare": None, "reply": None, "note": None, "warning": None, "repeat": None, "complaint": False,
                 "who": title, "label": "", "headline": title, "facts": [], "sign": None, "advice": None, "mails": [], "second": None, "bar": MARK_ONLY,
                 "can_snooze": not (kind in STOPPABLE and (late or 0) >= 0 and due is not None),       # a bill due today must not be hidden until tomorrow
@@ -226,7 +240,7 @@ class Report:
                     mails=[self._show(e, "What they were told") for e in promise] + [self._show(e, "Their first email", old=bool(promise)) for e in complaint],
                     second={"label": "Already refunded", "action": "dismiss", "note": "Already refunded"}, bar="This only records it here. Send the money from your bank.",
                     reply_after={"to": c["contact_email"], "subject": f"Your {amount} refund",
-                           "body": f"Hi {first_name},\n\nYou were charged twice for the same work, on invoices {first['number']} and {inv['number']}. I have approved your {amount} refund, and it will go back to the account you paid from.\n\nI'm sorry this took so long, and thank you for your patience.\n\nGrace Lindqvist\n{FIRM}"},
+                           "body": f"Hi {first_name},\n\nYou were charged twice for the same work, on invoices {first['number']} and {inv['number']}. I have approved your {amount} refund, and it will go back to the account you paid from.\n\nI'm sorry this took so long, and thank you for your patience.\n\n{self.signed}"},
                     customer=c["id"], invoice=inv["number"]))
         return out
 
@@ -259,41 +273,51 @@ class Report:
         return gap(twin, bill) in MONTHLY and any(gap(a, b) in MONTHLY for a, b in zip(same, same[1:]))
 
     def _supplier_bills(self) -> list[dict]:
+        fine: set[str] = set()                         # bills that passed every check; for a real inbox they teach what is normal too
         out, bills, cleared = [], sorted(self.bills.values(), key=lambda b: (b["issued"], b["id"])), self._cleared()
         for n, b in enumerate(bills):
             if b["status"] != "to pay":
                 continue
-            due, amount = date.fromisoformat(b["due"]), usd(b["amount_c"])
+            found = len(out)
+            cur, facts_of = b.get("cur", "$"), b.get("said", {})
+            due, amount = date.fromisoformat(b["due"]) if b["due"] else None, usd(b["amount_c"], cur)
             past = [p for p in bills[:n] if p["vendor"] == b["vendor"]]
-            trusted = [p for p in past if p["status"] == "paid" or p["id"] in cleared] or past
+            known_good = [p for p in past if p["status"] in ("paid", "earlier") or p["id"] in cleared or p["id"] in fine]
+            trusted = known_good or past
+            if self.strict and not known_good:
+                past = []                              # bills nobody has approved yet cannot make the next one look normal
             hold = {"label": "Hold this bill", "does": [{"what": f"Bill {b['id']}", "before": "To pay", "after": "On hold"}]}
             mail = self.emails.get(b["email"] or "")
-            quote = lambda *words: next((s for s in sentences(mail["body"]) if all(w in s for w in words)), "\0") if mail else "\0"
-            told = lambda bill, word: next((s for s in sentences(self.emails.get(bill["email"] or "", {}).get("body", "")) if word in s), "\0")
-            twin = next((p for p in reversed(past) if p["description"] == b["description"] and p["amount_c"] == b["amount_c"] and gap(p, b) <= DUPLICATE_WINDOW), None)
+            quote = lambda *words, fact="": facts_of.get(fact) or next((s for s in sentences(mail["body"]) if all(w in s for w in words)), "\0") if mail else "\0"
+            told = lambda bill, word, fact: bill.get("said", {}).get(fact) or next((s for s in sentences(self.emails.get(bill["email"] or "", {}).get("body", "")) if word in s), "\0")
+            twin = next((p for p in reversed(past) if p["description"] == b["description"] and p["amount_c"] == b["amount_c"] and p.get("cur", "$") == cur and gap(p, b) <= DUPLICATE_WINDOW), None)
             if twin and self._monthly(twin, b, past):
                 twin = None
-            same_item = [p for p in trusted if p["item"] == b["item"]]
+            same_item = [p for p in trusted if p["item"] == b["item"] and p.get("cur", "$") == cur]
+            if self.strict:
+                same_item = same_item[-3:]             # after a price rise that was accepted, the new price becomes the usual one
+            if same_item and max(p["unit_price_c"] for p in same_item) > 1.1 * min(p["unit_price_c"] for p in same_item):
+                same_item = []                         # a bill that is different every month, like power, has no usual price
             usual = sum(p["unit_price_c"] for p in same_item) / len(same_item) if same_item else 0
             rise = b["unit_price_c"] / usual - 1 if len(same_item) >= 2 else 0
 
             # who sent it: only a different address from the ones on earlier bills counts, and only when there is one to compare with
             known = [self.emails[p["email"]]["address"].lower() for p in trusted if self.emails.get(p["email"] or "", {}).get("address")]
             address = ((mail or {}).get("address") or "").lower()
-            stranger = bool(known and address and address not in known)
+            stranger = bool(known and address and self._stranger(address, known))
             part = "" if not stranger else address.split("@")[-1] if address.split("@")[-1] not in {k.split("@")[-1] for k in known} else address
-            base = dict(who=b["vendor"], bar=HOLD_ONLY, second={"label": "This one is right", "action": "dismiss", "note": "This one is right"}, new_sender=stranger)
+            base = dict(cur=cur, who=b["vendor"], bar=HOLD_ONLY, second={"label": "This one is right", "action": "dismiss", "note": "This one is right"}, new_sender=stranger)
             this = lambda ref: [self._show(e, "This email", sender=part) for e in ref]
 
             if not past:
-                ref = self._mail(b["email"], quote(b["id"]))
+                ref = self._mail(b["email"], quote(b["id"], fact="id"))
                 out.append(self._item(
-                    f"new-company:{b['id']}", "new", f"First bill from {b['vendor']}", "You have never had a bill from this company before.", due, None, b["amount_c"], hold,
+                    f"new-company:{b['id']}", "new", f"First bill from {b['vendor']}", self.first_why, due, None, b["amount_c"], hold,
                     emails=ref, bills=[b["id"]], note="Check that someone here really ordered this.",
-                    **{**base, "second": {"label": "We ordered this", "action": "dismiss", "note": "We ordered this"}}, label="First bill from them", headline="You have never had a bill from them",
-                    facts=[["Bills before", "0"], ["This bill", b["id"]]], advice=["Ask who ordered this.", "If nobody did, do not pay it."], mails=this(ref)))
-            elif b["bank_last4"] not in {p["bank_last4"] for p in trusted}:
-                old = trusted[-1]
+                    **{**base, "second": {"label": "We ordered this", "action": "dismiss", "note": "We ordered this"}}, label="First bill from them", headline=self.first_headline,
+                    facts=[[self.first_fact, "0"], ["This bill", b["id"]]], advice=["Ask who ordered this.", "If nobody did, do not pay it."], mails=this(ref)))
+            elif b["bank_last4"] and (banked := [p for p in trusted if p["bank_last4"]]) and b["bank_last4"] not in {p["bank_last4"] for p in banked}:
+                trusted, old = banked, banked[-1]
                 run = next((n for n, p in enumerate(reversed(trusted)) if p["bank_last4"] != old["bank_last4"]), len(trusted))
                 # the phone number may only come from an earlier normal email, never from the one that asks for the change
                 call = next(((p, _PHONE.search(self.emails[p["email"]]["body"]).group()) for p in reversed(trusted) if p["email"] in self.emails and _PHONE.search(self.emails[p["email"]]["body"])), None)
@@ -301,15 +325,21 @@ class Report:
                 if call:
                     month = MONTHS[int(self.emails[call[0]["email"]]["date"][5:7]) - 1]
                     advice = [f"Call them on {call[1]},", f"the number on their {month} email. Don’t reply to this one."]
-                ref, before = self._mail(b["email"], quote(b["bank_last4"])), self._mail(old["email"], told(old, old["bank_last4"]), "Open the last normal email")
+                ref, before = self._mail(b["email"], quote(b["bank_last4"], fact="bank")), self._mail(old["email"], told(old, old["bank_last4"], "bank"), "Open the last normal email")
                 home = self.emails[old["email"]]["address"].split("@")[-1] if stranger and "@" not in part and self.emails.get(old["email"] or "", {}).get("address") else ""
                 out.append(self._item(
-                    f"bank-changed:{b['id']}", "bank", f"{b['vendor']} has a new bank account", f"The last {run} bills went to the account ending {old['bank_last4']}. This one asks for {b['bank_last4']}." if run > 1 else f"The last bill went to the account ending {old['bank_last4']}. This one asks for {b['bank_last4']}.",
+                    f"bank-changed:{b['id']}", "bank", f"{b['vendor']} has a new bank account", f"The last {run} bills {self.went} the account ending {old['bank_last4']}. This one asks for {b['bank_last4']}." if run > 1 else f"The last bill {self.went} the account ending {old['bank_last4']}. This one asks for {b['bank_last4']}.",
                     due, None, b["amount_c"], hold, emails=ref + before, bills=[old["id"], b["id"]], compare=[old["id"], b["id"]],
                     note="Call them on the number you already have, not one from this email. This is a common way to steal a payment.",
                     **{**base, "second": {"label": "I called, it’s real", "action": "dismiss", "note": "I called, it's real"}}, label="New bank account", headline="This bill has a new bank account",
-                    facts=[[f"Last {run} bills went to" if run > 1 else "The last bill went to", old["bank_last4"]], ["This one asks for", b["bank_last4"]]], sign="→", advice=advice,
+                    facts=[[f"Last {run} bills {self.went}" if run > 1 else f"The last bill {self.went}", old["bank_last4"]], ["This one asks for", b["bank_last4"]]], sign="→", advice=advice,
                     mails=this(ref) + [self._show(e, "Last normal email", old=True, sender=home, marks=(call[1],) if call and call[0] is old else ()) for e in before]))
+            elif self.strict and b["bank_last4"] and len(trusted) > 1 and not banked:
+                ref = self._mail(b["email"], quote(b["bank_last4"], fact="bank"))
+                out.append(self._item(
+                    f"bank-changed:{b['id']}", "bank", f"{b['vendor']} now gives a bank account", f"Their earlier bills had no bank account in them. This one asks for {b['bank_last4']}.", due, None, b["amount_c"], hold, emails=ref, bills=[trusted[-1]["id"], b["id"]], compare=[trusted[-1]["id"], b["id"]],
+                    **{**base, "second": {"label": "I called, it’s real", "action": "dismiss", "note": "I called, it's real"}}, label="First bank account from them", headline="They never gave a bank account before", facts=[["Earlier bills had", "No account"], ["This one asks for", b["bank_last4"]]], sign="→",
+                    advice=["Call them on a number from an old bill.", "Don’t use a number from this email, and don’t reply to it."], mails=this(ref)))
             elif twin:
                 year = b["issued"][:4]
                 times = 1 + sum(p["status"].startswith("duplicate") and p["issued"].startswith(year) for p in past)
@@ -321,27 +351,29 @@ class Report:
                     title, why = "Two offices got the same bill", f"{b['vendor']} sent {twin['id']} to {twin['office']} and {b['id']} to {b['office']}. It is the same thing for the same amount, so pay only one."
                     label, headline, facts = "Same bill, two offices", title, [[f"{twin['office']} got", twin["id"]], [f"{b['office']} got", b["id"]]]
                 repeat = f"This is the {('', 'first', 'second', 'third', 'fourth', 'fifth')[times] if times < 6 else str(times) + 'th'} double bill from them this year." if times > 1 else None
-                ref, before = self._mail(b["email"], quote(b["id"])), self._mail(twin["email"], told(twin, twin["id"]), "Open the first bill's email")
+                ref, before = self._mail(b["email"], quote(b["id"], fact="id")), self._mail(twin["email"], told(twin, twin["id"], "id"), "Open the first bill's email")
                 out.append(self._item(
                     f"double-bill:{b['id']}", "duplicate", title, why, due, None, b["amount_c"], hold, emails=ref + before, bills=[twin["id"], b["id"]], compare=[twin["id"], b["id"]], repeat=repeat,
-                    **base, label=label, headline=headline, facts=facts, sign="=", advice=["Do not pay it again." if twin["status"] == "paid" else "Pay only one.", repeat or f"Same thing, same amount: {b['description']}."],
+                    **base, label=label, headline=headline, facts=facts, sign="=", advice=["Do not pay it again." if twin["status"] == "paid" else "Pay only one.", repeat or ("Same company, same amount." if b["description"] == UNNAMED else f"Same thing, same amount: {b['description']}.")],
                     mails=this(ref) + [self._show(e, "The first bill", old=True) for e in before],
-                    reply={"to": b["vendor"], "subject": f"Is {b['id']} a duplicate?", "body": f"Hello,\n\nWe received {b['id']} for {amount}. It looks the same as {twin['id']}, which we {had}. Can you confirm it was sent by mistake?\n\nThank you,\nGrace Lindqvist\n{FIRM}"}))
+                    reply={"to": b["vendor"], "subject": f"Is {b['id']} a duplicate?", "body": f"Hello,\n\nWe received {b['id']} for {amount}. It looks the same as {twin['id']}, which we {had}. Can you confirm it was sent by mistake?\n\nThank you,\n{self.signed}"}))
             elif stranger:
-                ref = self._mail(b["email"], quote(b["id"]))
+                ref = self._mail(b["email"], quote(b["id"], fact="id"))
                 out.append(self._item(
                     f"new-sender:{b['id']}", "sender", f"{b['vendor']} wrote from a new address", f"This bill came from {address}. Earlier bills came from {known[-1]}.", due, None, b["amount_c"], hold, emails=ref, bills=[b["id"]],
                     **base, label="New sender address", headline="This bill came from a new address", facts=[["Bills from their usual address", str(len(known))], ["Bills from this one before", "0"]],
                     advice=["Call them on a number from an old bill.", "Don’t reply to this email."], mails=this(ref)))
             elif rise >= PRICE_JUMP:
                 extra, old = round((b["unit_price_c"] - usual) * b["quantity"]), same_item[-1]
-                ref = self._mail(b["email"], quote(usd(b["unit_price_c"])))
+                ref, each = self._mail(b["email"], quote(usd(b["unit_price_c"]), fact="amount")), " each" if b["quantity"] > 1 else ""
                 out.append(self._item(
-                    f"price-up:{b['id']}", "price", f"{b['vendor']} costs {round(rise * 100)}% more", f"You normally pay {usd(old['amount_c'])}. This bill is {amount}, because the price went from {usd(round(usual))} to {usd(b['unit_price_c'])} each.",
+                    f"price-up:{b['id']}", "price", f"{b['vendor']} costs {round(rise * 100)}% more", f"You normally pay {usd(old['amount_c'], cur)}. This bill is {amount}, because the price went from {usd(round(usual), cur)} to {usd(b['unit_price_c'], cur)}{each}.",
                     due, None, extra, hold, amount_note="more than usual", emails=ref, bills=[old["id"], b["id"]], compare=[old["id"], b["id"]],
-                    **base, label=f"Costs {round(rise * 100)}% more", headline=f"This bill costs {round(rise * 100)}% more than usual", facts=[["You normally pay", usd(old["amount_c"])], ["This bill asks for", amount]], sign="→",
-                    advice=[f"{usd(round(usual))} became {usd(b['unit_price_c'])} each.", "Were you told about this? If not, ask them before you pay."], mails=this(ref),
-                    reply={"to": b["vendor"], "subject": f"Price change on {b['id']}", "body": f"Hello,\n\nYour bill {b['id']} is {usd(b['unit_price_c'])} each. Until now we paid {usd(round(usual))}. Were we told about this change, and can we keep the old price?\n\nThank you,\nGrace Lindqvist\n{FIRM}"}))
+                    **base, label=f"Costs {round(rise * 100)}% more", headline=f"This bill costs {round(rise * 100)}% more than usual", facts=[["You normally pay", usd(old["amount_c"], cur)], ["This bill asks for", amount]], sign="→",
+                    advice=[f"{usd(round(usual), cur)} became {usd(b['unit_price_c'], cur)}{each}.", "Were you told about this? If not, ask them before you pay."], mails=this(ref),
+                    reply={"to": b["vendor"], "subject": f"Price change on {b['id']}", "body": f"Hello,\n\nYour bill {b['id']} is {usd(b['unit_price_c'], cur)}{each}. Until now we paid {usd(round(usual), cur)}. Were we told about this change, and can we keep the old price?\n\nThank you,\n{self.signed}"}))
+            if self.strict and len(out) == found:
+                fine.add(b["id"])
         return out
 
     def _waiting_replies(self) -> list[dict]:
@@ -363,7 +395,7 @@ class Report:
                                   mails=[self._show(e, "Their email") for e in self._mail(m["id"], ask)], second={"label": "No reply needed", "action": "dismiss", "note": "No reply needed"},
                                   bar="This only marks it here. Write your answer in your own email.",
                                   emails=self._mail(m["id"], ask), complaint=bool(complaint), waiting_text=f"Waiting {days((self.today - sent).days)}. No reply found in the inbox.",
-                                  reply={"to": m["from"], "subject": f"Re: {m['subject']}", "body": f"Hi {hello},\n\nThank you for your email. We are working on this and I will send it to you" + (f" by {MONTHS[due.month - 1]} {due.day}" if due else " this week") + f".\n\nGrace Lindqvist\n{FIRM}"}))
+                                  reply={"to": m["from"], "subject": f"Re: {m['subject']}", "body": f"Hi {hello},\n\nThank you for your email. We are working on this and I will send it to you" + (f" by {MONTHS[due.month - 1]} {due.day}" if due else " this week") + f".\n\n{self.signed}"}))
         return out
 
     # ---------- reading ----------
@@ -401,11 +433,12 @@ class Report:
     def _money(items: list[dict]) -> list[dict]:
         """The amounts behind today's work, one line for each kind of problem."""
         words = {"bank": "could go to the wrong account", "duplicate": "could be paid twice", "sender": "to check before you pay", "new": "to check before you pay", "price": "more than usual", "refund": "to give back", "check": "to check"}
-        sums: dict[str, int] = {}
+        sums: dict[tuple, int] = {}
         for i in items:
             if i["bucket"] == "now" and i["amount_c"]:
-                sums[words[i["kind"]]] = sums.get(words[i["kind"]], 0) + i["amount_c"]
-        return [{"amount": usd(c), "text": text, "own_line": "could" in text} for text, c in sums.items()]
+                k = (i.get("money") or words.get(i["kind"], "to check"), i["cur"])      # different currencies are never added together
+                sums[k] = sums.get(k, 0) + i["amount_c"]
+        return [{"amount": usd(c, cur), "text": text, "own_line": "could" in text} for (text, cur), c in sums.items()]
 
     def _others(self) -> list[dict]:
         """Inbox emails that are not part of any problem. The screen says "nothing matched our checks", never "safe": these rules cannot catch everything."""
@@ -482,7 +515,7 @@ class Report:
                 raise ReportError("Unknown action.")
             if item["kind"] == "refund":
                 return self._refund(user, item, reply)
-            return self._save(user, item, "done", result={"check": "You confirmed it was paid.", "reply": "You marked it as answered."}.get(item["kind"], "On hold here. Nothing was paid."), changes=item["action"]["does"])
+            return self._save(user, item, "done", result=item.get("result") or {"check": "You confirmed it was paid.", "reply": "You marked it as answered."}.get(item["kind"], "On hold here. Nothing was paid."), changes=item["action"]["does"])
 
     def _refund(self, user: User, item: dict, reply: str) -> dict:
         cust = self.ledger.customer(item["customer"])
