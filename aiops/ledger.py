@@ -88,6 +88,16 @@ class Ledger:
             conn.execute("UPDATE invoices SET credited_c = credited_c + ?, refunded_c = refunded_c + ? WHERE number=?", (amount_c, amount_c if refund else 0, invoice))
         return f"Credit memo {memo} for {usd(amount_c)} created against {invoice}" + (" and refund queued to the original payment method." if refund else ".")
 
+    def void_credit(self, memo: str, by: str) -> str:
+        """Takes back a credit whose refund has not left yet. The memo stays in the books, marked void, so nothing disappears."""
+        with self.db.tx() as conn:
+            m = self.db.one("SELECT * FROM credit_memos WHERE id=?", (memo,))
+            if not m or m["amount_c"] == 0:
+                raise LedgerError(f"{memo} does not exist or is already void.")
+            conn.execute("UPDATE invoices SET credited_c = credited_c - ?, refunded_c = refunded_c - ? WHERE number=?", (m["amount_c"], m["amount_c"] if m["refund"] else 0, m["invoice"]))
+            conn.execute("UPDATE credit_memos SET amount_c=0, refund=0, reason=? WHERE id=?", (f"VOID, was {usd(m['amount_c'])}, undone by {by}", memo))
+        return f"Credit memo {memo} is void."
+
     def check_payment(self, cid: str, invoice: str, amount_c: int, when: date, reference: str, today: date) -> dict:
         inv = self.invoice(invoice)
         if not inv or inv["customer"] != cid:

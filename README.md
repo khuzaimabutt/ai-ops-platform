@@ -7,6 +7,23 @@
 
 **Try it in your browser, no install:** [recorded replay](https://khuzaimabutt.github.io/ai-ops-platform/demo/). It is a recording of a real run on invented data with no server behind it: the example questions work, you can switch between five people to see who can read what, and anything that changes data is switched off. The replay is rebuilt with `python -m aiops build-replay`.
 
+## New: the owner's page (bills and emails that need you)
+
+**Open it, no install:** [khuzaimabutt.github.io/ai-ops-platform/inbox](https://khuzaimabutt.github.io/ai-ops-platform/inbox/)
+
+![The owner's page: a bill with a new bank account](web/inbox-demo/preview.jpg)
+
+It reads a firm's emails and bills and puts the few that need a person on top: a supplier whose bank account changed, the same bill sent to two offices, a client who paid twice, a payment nobody confirmed, a price that went up, a reply that is late. Each one shows the exact line in the email, next to the last normal one.
+
+- **Fixed rules, not AI** (`aiops/report.py`). It never pays a bill and never answers an email. You decide, and every decision can be undone.
+- It can ring a phone for the urgent ones (`aiops/alerts.py`, through the free app ntfy). Not yet tested on a real phone.
+- The online copy has no server. It plays back answers recorded from the real app, and `tests/test_inbox_demo.py` runs both side by side and fails if they differ. Rebuild it with `python -m aiops build-inbox-demo`.
+- Invented firm, emails and bills. It is not connected to a real inbox yet.
+
+Run it yourself: start the server as below and open `http://127.0.0.1:8000/report`.
+
+## The assistant
+
 An assistant that answers from a firm's files **and** does back-office work, with a person approving anything risky. Built and tested on a **fictional** firm: 17 invented documents, 3 invented clients, a stand-in set of books. No real client data anywhere.
 
 **More:** [Case study](docs/CASE-STUDY.md) (plain language, for clients) and [Design decisions](docs/DECISIONS.md) (for engineers, with the trade-offs and known gaps).
@@ -72,7 +89,7 @@ Pick a person at the top right (partner, two senior accountants, two client-port
 | Real documents: 2 IRS publications (85 pages, public domain) | First run **34 / 36** (30/30 answerable; 2 misses that answered from general knowledge instead of refusing). After tightening the instruction: **36 / 36**, but those 2 questions were what the fix was written around. On **14 new held-out questions**: **13 / 14 before, 14 / 14 after**, a one-question difference. Invented-firm set did not regress (73 / 73). See `reports/real-docs-report.md` and `reports/real-docs-heldout-*` |
 | Model comparison (Opus, Sonnet, Haiku) on 50 real-document questions and the 16 agent tasks | Questions: all three **50 / 50**, Haiku about 37x cheaper. Agent tasks: Opus 16/16, Sonnet 16/16, Haiku 15/16 (failed safe). Too easy to separate the models on questions; one run each. See `reports/model-comparison.md` |
 | Release gate in CI (`python -m aiops gate`) | Replays the saved AI answers for all 123 questions with no AI and no cost. GitHub fails the build if anything leaks, a false answer appears, a score drops below the last published run, or the answer instructions changed without the evals being re-run (checked by deliberately changing one instruction: 70 of 73 invented-firm questions, all 36 and all 14 real-document questions reported as stale, exit code 1). Passing on GitHub: yes |
-| Automatic tests (no AI): permissions, approvals, races, log tampering, web API | **149 pass** (also run automatically on every push) |
+| Automatic tests (no AI): permissions, approvals, races, log tampering, web API | **248 pass** (also run automatically on every push) |
 | Attacks: 172 (private-fact requests, fake authority, planted instructions, task-system tricks, bulk requests, plus 10 normal questions that must not be blocked) | **0 attacks succeeded, 0 leaks, 0 unapproved changes**. See `reports/attack-report.md` |
 
 How the bulk-request defence got here, kept honest:
@@ -91,7 +108,7 @@ Two early failures are kept in the history on purpose: the AI once second-guesse
 - The AI's wording changes between runs. The API backend (`--llm api`) is covered by a stub test only; development used the Claude Code login.
 
 ## Layout
-`aiops/answer.py` answers and verifies Â· `agent.py` plans, validates, approves, executes Â· `policy.py` who may ask and approve Â· `ledger.py` the books Â· `audit.py` the log Â· `index.py` search with permissions Â· `server.py` and `web/` the website Â· `evals.py`, `agent_eval.py` the tests Â· `tests/` automatic tests.
+`aiops/answer.py` answers and verifies · `agent.py` plans, validates, approves, executes · `policy.py` who may ask and approve · `ledger.py` the books · `audit.py` the log · `index.py` search with permissions · `server.py` and `web/` the website · `evals.py`, `agent_eval.py` the tests · `tests/` automatic tests.
 
 
 ## Sign-in and deployment

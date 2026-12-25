@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Harlow &amp; Pine · What needs you (demo)</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="A demo that checks bills and emails with fixed rules and shows the line that needs you. Invented data.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="This bill has a new bank account">
+  <meta property="og:description" content="A demo that checks bills and emails with fixed rules and shows the line that needs you. Invented data.">
+  <meta property="og:url" content="https://khuzaimabutt.github.io/ai-ops-platform/inbox/">
+  <meta property="og:image" content="https://khuzaimabutt.github.io/ai-ops-platform/inbox/preview.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="static/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="static/report.css">
+</head>
+<body>
+  <div class="demo" id="demo" hidden><div>
+    <span class="true"><span class="wide">Invented data. Fixed rules, not AI. Never pays a bill or answers an email.</span><span class="small">Invented data. Fixed rules, not AI.</span></span>
+    <button id="arrive" hidden><span class="wide">Make a new email arrive</span><span class="small">Try a new email</span></button>
+    <button id="reset" class="reset">Reset</button>
+    <span class="by">Built by Khuzaima Atiq. <a href="https://www.linkedin.com/in/khuzaimaatiq" target="_blank" rel="noopener noreferrer">What should yours do?</a></span>
+  </div></div>
+  <div class="notes" id="notes">
+    <section id="ring" class="note ring" role="alert" hidden></section>
+    <section id="notice" class="note" role="status" hidden></section>
+  </div>
+  <header class="top">
+    <button class="back" id="back" hidden></button>
+    <span class="mark" aria-hidden="true">H&amp;P</span><b class="firm">Harlow &amp; Pine</b><span class="day" id="day"></span>
+    <nav><button id="alerts">Alerts</button><button class="firm" id="morning">Morning email</button></nav>
+  </header>
+  <main class="work" id="work">
+    <section class="list" id="list" aria-label="What needs you"></section>
+    <section class="case" id="case" aria-label="The open problem"></section>
+  </main>
+  <dialog id="sheet" aria-labelledby="sheet-title"></dialog>
+  <div id="toast" role="status" hidden></div>
+  <script src="static/data.js"></script>
+  <script src="static/server.js"></script>
+  <script src="static/film.js"></script>
+  <script src="static/report.js"></script>
+</body>
+</html>

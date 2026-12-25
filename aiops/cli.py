@@ -59,6 +59,8 @@ def main(argv: list[str] | None = None) -> int:
     gt.add_argument("--jobs", type=int, default=4)
     br = sub.add_parser("build-replay", parents=[common], help="record the real server into docs/demo for the static replay site")
     br.add_argument("--out", default=str(ROOT / "docs" / "demo"))
+    bd = sub.add_parser("build-inbox-demo", help="build the free online copy of the owner's page into docs/inbox")
+    bd.add_argument("--out", default=str(ROOT / "docs" / "inbox"))
     sp = sub.add_parser("set-password", help="set or change one person's password (you type it at a hidden prompt)")
     sp.add_argument("user")
     sp.add_argument("--show-hash", action="store_true", help="also print the hash, to paste into a host setting")
@@ -149,6 +151,12 @@ def main(argv: list[str] | None = None) -> int:
         from . import gate
 
         return gate.run_gate(args.jobs)
+    if args.cmd == "build-inbox-demo":
+        from . import inbox_demo
+
+        inbox_demo.build(Path(args.out))
+        print(f"Written to {args.out}")
+        return 0
     if args.cmd == "build-replay":
         from . import replay
 

@@ -1,0 +1,95 @@
+"""The free online copy has no server. It must still answer exactly like the real one, and it must not be out of date."""
+import json
+import random
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from aiops.inbox_demo import COPIED, Real, build
+
+ROOT = Path(__file__).resolve().parent.parent
+SITE = ROOT / "docs" / "inbox"
+KEYS = ["bank-changed:AC-612", "double-bill:CL-884", "double-invoice:INV-2039", "unconfirmed:RFC-88213", "reply:ibarra-dec", "double-bill:PT-375", "price-up:BP-2212", "reply:priya-dec"]
+RUN = """
+const vm = require("vm"), fs = require("fs"), [data, server, steps] = process.argv.slice(1).map((f) => fs.readFileSync(f, "utf8"));
+vm.runInThisContext(data + server + "\\n;globalThis.ask = offlineApi;");
+(async () => { const out = []; for (const [path, body] of JSON.parse(steps)) { try { out.push([200, await ask(path, body || undefined)]); } catch (e) { out.push([e.status || 0, { detail: e.message }]); } } console.log(JSON.stringify(out)); })();
+"""
+
+
+@pytest.fixture(scope="module")
+def built(tmp_path_factory):
+    out = tmp_path_factory.mktemp("inbox")
+    build(out)
+    return out
+
+
+def test_the_online_copy_is_up_to_date(built):
+    """If this fails: python -m aiops build-inbox-demo"""
+    files = {p.relative_to(built).as_posix() for p in built.rglob("*") if p.is_file()}
+    assert files == {p.relative_to(SITE).as_posix() for p in SITE.rglob("*") if p.is_file()} and len(files) == len(COPIED) + 4
+    for name in files:
+        a, b = built / name, SITE / name
+        same = a.read_bytes() == b.read_bytes() if name.endswith((".mp4", ".jpg", ".woff2")) else a.read_text(encoding="utf-8") == b.read_text(encoding="utf-8")
+        assert same, f"{name} is out of date"
+
+
+def test_nothing_private_or_from_this_computer_is_in_it():
+    text = "".join(p.read_text(encoding="utf-8") for p in SITE.rglob("*") if p.suffix in (".html", ".js", ".css"))
+    for bad in ("Users\\", "D:\\", "D:/", "alerts-", "sk-ant", "gmail", "testserver"):
+        assert bad not in text
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs Node to run the page's code")
+def test_the_scripts_of_the_online_copy_load_together(built):
+    """Browsers refuse a script that declares a name another script on the page already has."""
+    names = re.findall(r'<script src="static/([^"]+)"', (built / "index.html").read_text(encoding="utf-8"))
+    assert names[:2] == ["data.js", "server.js"] and "report.js" in names
+    joined = "\n".join((built / "static" / n).read_text(encoding="utf-8") for n in names)
+    run = subprocess.run(["node", "--check", "-"], input=joined, capture_output=True, text=True, encoding="utf-8", timeout=30)
+    assert run.returncode == 0, run.stderr[-400:]
+
+
+def steps(seed: int) -> list:
+    rnd, out = random.Random(seed), []
+    look = [["/api/report", None], ["/api/report/morning", None]]
+    for _ in range(45):
+        kind = rnd.random()
+        if kind < 0.05:
+            out.append(["/api/demo/reset", {}])
+        elif kind < 0.13:
+            out.append(["/api/demo/arrive", {}])
+        else:
+            out.append(["/api/report/act", {"key": rnd.choice(KEYS), "action": rnd.choice(["approve", "approve", "dismiss", "snooze", "undo", "undo", "pay"]), "note": rnd.choice(["This one is right", "Not paid yet", ""])}])
+        out += look + [["/api/report/bill/" + rnd.choice(["AC-598", "AC-612", "INV-2036", "INV-2039", "PT-371", "PT-375", "BP-2145", "BP-2212", "NOPE-1"]), None], ["/api/report/email/" + rnd.choice(["alder-dec", "alder-nov", "bo-email-payment-3"]), None], ["/api/alerts", None]]
+    return out
+
+
+def plain(path: str, answer: list) -> list:
+    """Without clock times, which can never be equal."""
+    code, data = answer
+    if path == "/api/report":
+        for d in data["done"]:
+            d.pop("at")
+    if path in ("/api/alerts", "/api/demo/arrive") and code == 200:
+        ringing = data["ringing"] and {k: v for k, v in data["ringing"].items() if k != "at"}
+        data = {"ringing": ringing, "can_arrive": data["can_arrive"], "phones": data["phones"]}
+    return [code, data]
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs Node to run the page's code")
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_the_online_copy_answers_like_the_real_server(built, tmp_path, seed):
+    todo, real = steps(seed), Real()
+    (tmp_path / "steps.json").write_text(json.dumps(todo), encoding="utf-8")
+    run = subprocess.run(["node", "-e", RUN, str(built / "static" / "data.js"), str(built / "static" / "server.js"), str(tmp_path / "steps.json")], capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert run.returncode == 0, run.stderr
+    copy = json.loads(run.stdout)
+    for n, ((path, body), theirs) in enumerate(zip(todo, copy, strict=True)):
+        mine = list(real(path, body))
+        a, b = plain(path, theirs), plain(path, mine)
+        differs = [k for k in b[1] if a[1].get(k) != b[1][k]] or a[0] != b[0] or a[1].keys() != b[1].keys()
+        assert not differs, f"step {n}: {path} {body}: {differs}: {[(a[1].get(k), b[1][k]) for k in differs] if isinstance(differs, list) else (a, b)}"

@@ -8,25 +8,32 @@ from __future__ import annotations
 import contextvars
 import json
 import os
+import threading
 import time
 from collections import defaultdict, deque
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .access import User, allowed
 from .agent import AgentError
+from .alerts import Alerts, Ntfy
 from .answer import Answer
 from .app import ROOT, State, build_state
 from .auth import COOKIE, SESSION_SECONDS, Accounts, LoginThrottle, Sessions, load_secret
+from .ledger import LedgerError
 from .policy import ROLE_RANK
+from .report import Report, ReportError
 
 WEB = ROOT / "web"
 REPORTS = ROOT / "reports"
-CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 AI_CALLS_PER_MINUTE = 20
+ALERT_CHECK_SECONDS = 5
 
 
 def _read_json(path: Path):
@@ -63,8 +70,28 @@ def create_app(state: State | None = None, allowed_hosts: set[str] | None = None
     secure_cookie = os.environ.get("AIOPS_INSECURE_COOKIE") != "1"  # HTTPS-only cookies unless testing on http://localhost
     cur_uid: contextvars.ContextVar[str | None] = contextvars.ContextVar("cur_uid", default=None)
     hosts = allowed_hosts or set(filter(None, os.environ.get("AIOPS_ALLOWED_HOSTS", "localhost,127.0.0.1,testserver").split(",")))
-    app = FastAPI(title="AI operations platform", docs_url=None, redoc_url=None, openapi_url=None)
     recent: dict[str, deque] = defaultdict(deque)
+    report = Report(st.db, st.audit, st.docs, ROOT / "data" / "inbox" / "december-2026.json", hold=mode == "demo")
+    alerts = Alerts(report, st.audit, lambda who: Ntfy(ddir / f"ntfy-{who}.txt", os.environ.get("AIOPS_NTFY_SERVER") or "https://ntfy.sh", os.environ.get("AIOPS_PAGE_URL", "")))
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        """Checks for alerts in the background while the site is running, so a phone can ring with the page closed."""
+        stop = threading.Event()
+
+        def watch() -> None:
+            while not stop.wait(ALERT_CHECK_SECONDS):
+                try:
+                    alerts.check()
+                except Exception as e:  # one bad check must not end all later alerts
+                    print(f"Alert check failed: {type(e).__name__}: {e}", flush=True)
+
+        threading.Thread(target=watch, name="alerts", daemon=True).start()
+        yield
+        stop.set()
+
+    app = FastAPI(title="AI operations platform", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+    app.state.alerts = alerts
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
@@ -123,7 +150,7 @@ def create_app(state: State | None = None, allowed_hosts: set[str] | None = None
             return fn(*args)
         except PermissionError as e:
             raise HTTPException(403, str(e)) from None
-        except AgentError as e:
+        except (AgentError, ReportError, LedgerError) as e:
             raise HTTPException(400, str(e)) from None
         except KeyError:
             raise HTTPException(404, "Not found.") from None
@@ -228,6 +255,52 @@ def create_app(state: State | None = None, allowed_hosts: set[str] | None = None
         data = await body(request)
         return run(st.agent.decide, u, step_id, field(data, "decision"), field(data, "note", required=False))
 
+    # ---------- the owner's report ----------
+    @app.get("/api/report")
+    def report_view(x_demo_user: str | None = Header(None)):
+        return run(report.view, current_user(x_demo_user))
+
+    @app.get("/api/report/morning")
+    def report_morning(x_demo_user: str | None = Header(None)):
+        return run(report.morning_email, current_user(x_demo_user))
+
+    @app.get("/api/report/email/{mid}")
+    def report_email(mid: str, x_demo_user: str | None = Header(None)):
+        return run(report.email, current_user(x_demo_user), mid)
+
+    @app.get("/api/report/bill/{bid}")
+    def report_bill(bid: str, x_demo_user: str | None = Header(None)):
+        return run(report.bill, current_user(x_demo_user), bid)
+
+    @app.post("/api/report/act")
+    async def report_act(request: Request, x_demo_user: str | None = Header(None)):
+        u = current_user(x_demo_user)
+        data = await body(request)
+        return run(report.act, u, field(data, "key"), field(data, "action"), field(data, "note", required=False), field(data, "reply", required=False))
+
+    @app.get("/api/alerts")
+    def alerts_view(x_demo_user: str | None = Header(None)):
+        return run(alerts.view, current_user(x_demo_user))
+
+    @app.post("/api/alerts/answer")
+    async def alerts_answer(request: Request, x_demo_user: str | None = Header(None)):
+        u = current_user(x_demo_user)
+        return await run_in_threadpool(run, alerts.answer, u, field(await body(request), "answer"))
+
+    @app.post("/api/alerts/phone")
+    async def alerts_phone(request: Request, x_demo_user: str | None = Header(None)):
+        u = current_user(x_demo_user)
+        data = await body(request)
+        return await run_in_threadpool(run, alerts.set_phone, u, field(data, "action"), field(data, "who"))
+
+    @app.post("/api/demo/arrive")
+    async def demo_arrive(request: Request, x_demo_user: str | None = Header(None)):
+        return await run_in_threadpool(run, alerts.arrive, current_user(x_demo_user))
+
+    @app.get("/report")
+    def report_page():
+        return FileResponse(WEB / "report.html")
+
     # ---------- looking ----------
     @app.get("/api/ledger")
     def ledger(x_demo_user: str | None = Header(None)):
@@ -254,6 +327,8 @@ def create_app(state: State | None = None, allowed_hosts: set[str] | None = None
         if mode == "password":
             raise HTTPException(403, "Reset is only available in demo mode.")
         st.agent.reset()
+        report.reset()
+        await run_in_threadpool(alerts.reset)
         return {"ok": True}
 
     @app.get("/api/health")
