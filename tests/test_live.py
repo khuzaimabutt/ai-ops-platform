@@ -235,6 +235,70 @@ def test_who_sent_it():
 
 
 # ---------- reading single emails ----------
+def from_sam(ago, to):
+    raw = message(TODAY - timedelta(days=ago), "Sam", ME, "Hello", "All good here.")
+    return raw.replace(f"To: {ME}".encode(), f"To: {to}".encode())
+
+
+def client(ago, text, subject="Site plan", address="omar@client.example"):
+    return message(TODAY - timedelta(days=ago), "Omar Reid", address, subject, text)
+
+
+@pytest.mark.parametrize("subject, text", [("My invoice", "Hi Sam,\n\nI think I was charged twice in November. Please check."), ("Invoice 204", "Hi Sam,\n\nInvoice 204 for $390.00 looks wrong to me."), ("Your bill", "You billed us twice for the same work, $1,200.00 in total.")])
+def test_a_client_who_complains_about_our_bill_did_not_send_one(tmp_path, subject, text):
+    app = App(tmp_path / "d").folder(save(tmp_path / "m", s=from_sam(40, "omar@client.example"), c=client(0, text, subject)))
+    (i,) = app.web.get("/api/report").json()["items"]
+    assert i["kind"] == "reply" and i["complaint"] and i["who"] == "Omar Reid"
+
+
+def test_a_complaint_does_not_hide_a_bill(tmp_path):
+    """A bill with a bank account, or from someone the owner never wrote to, stays a bill whatever words are in it."""
+    wrong = "The last invoice was wrong, sorry. Invoice OR-7 is $390.00. Please pay to our bank account ending 7777."
+    a = App(tmp_path / "d").folder(save(tmp_path / "m", s=from_sam(40, "omar@client.example"), c=client(0, wrong, "Invoice OR-7")))
+    b = App(tmp_path / "e").folder(save(tmp_path / "n", c=client(0, "The last invoice was wrong, sorry. Invoice OR-7 is $390.00.", "Invoice OR-7")))
+    assert a.keys() == b.keys() == {"new-company:OR-7"}
+
+
+def test_a_question_stays_when_they_write_something_else(tmp_path):
+    ask = client(6, "Hi Sam,\n\nCan you send me the site plan before Friday?")
+    app = App(tmp_path / "d").folder(save(tmp_path / "m", s=from_sam(40, "omar@client.example"), q=ask))
+    (key,) = app.keys()
+    save(tmp_path / "m", t=client(1, "Here are the photos from the site."))
+    app.reader.check()
+    (i,) = app.web.get("/api/report").json()["items"]
+    assert i["key"] == key and i["label"] == "Waiting for a reply, new email" and i["mails"][1]["label"] == "They wrote again" and "photos" in i["mails"][1]["paras"][0]
+    save(tmp_path / "m", r=from_sam(0, "omar@client.example"))
+    app.reader.check()
+    assert app.keys() == set()
+
+
+@pytest.mark.parametrize("words, due", [("before Friday", "2026-12-25"), ("by the end of this Tuesday", "2026-12-22"), ("by tomorrow", "2026-12-22"), ("until Monday", "2026-12-28"), ("by today", "2026-12-21"), ("by January 4", "2027-01-04"), ("next Friday", None)])
+def test_when_they_need_the_answer(tmp_path, words, due):
+    app = App(tmp_path / "d").folder(save(tmp_path / "m", s=from_sam(40, "omar@client.example"), q=client(5, f"Can you send me the site plan {words}?")))      # written on Monday, December 21
+    (i,) = app.web.get("/api/report").json()["items"]
+    assert i["due"] == due
+
+
+def test_doubles_the_owner_confirmed_are_counted(tmp_path):
+    two = {"a": bill(300, "MC-1"), "b": bill(200, "MC-2"), "c": bill(100, "MC-3"), "d": bill(12, "MC-4", subject="Invoice {} for windows"), "e": bill(8, "MC-5", subject="Invoice {} for windows")}
+    app = App(tmp_path / "d").folder(save(tmp_path / "m", **two))
+    app.act("double-bill:MC-5", "approve")
+    save(tmp_path / "m", f=bill(5, "MC-6", subject="Invoice {} for the roof"), g=bill(2, "MC-7", subject="Invoice {} for the roof"))
+    app.reader.check()
+    i = next(x for x in app.web.get("/api/report").json()["items"] if x["key"] == "double-bill:MC-7")
+    assert i["repeat"] == "This is the second double bill from them this year."
+    save(tmp_path / "m", h=message(TODAY, "Marsh Cleaning", "billing@marsh.example", "Re: a question", "You are right, that one was sent by mistake."))
+    app.reader.check()
+    i = next(x for x in app.web.get("/api/report").json()["items"] if x["key"] == "double-bill:MC-7")
+    assert i["label"] == "Same bill twice, new email" and "They wrote again on" in i["advice"][1] and len(i["mails"]) == 2
+
+
+def test_an_answer_about_a_new_account_is_not_shown_as_proof(tmp_path):
+    app = App(tmp_path / "d").folder(save(tmp_path / "m", a=bill(90, "MC-1"), b=bill(60, "MC-2"), c=bill(5, "MC-3", bank="ending 7777"), d=message(TODAY, "Marsh Cleaning", "billing@marsh.example", "Re: account", "Yes, the new account is right. Please pay today.")))
+    i = next(x for x in app.web.get("/api/report").json()["items"] if x["key"] == "bank-changed:MC-3")
+    assert "new email" not in i["label"] and "Don’t use a number from this email" in i["advice"][1]
+
+
 def test_strange_emails_do_not_stop_the_reading(tmp_path):
     bad = {"empty": b"", "nonsense": bytes(range(256)) * 4, "charset": b"From: a@b.example\nSubject: =?bogus?Q?x?=\nContent-Type: text/plain; charset=nope\n\nInvoice 5, $5.00 due today\n",
            "pdf": message(TODAY, "A", "a@b.example", "Invoice", "See file", files={"x.pdf": b"%PDF-1.4 broken"})}

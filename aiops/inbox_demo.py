@@ -122,9 +122,12 @@ def build(out: Path) -> None:
     own = (ROOT / "web" / "inbox-demo" / "try.html").read_text(encoding="utf-8")
     if own.count('  <link rel="icon"') != 1:
         raise RuntimeError("web/inbox-demo/try.html changed: update aiops/inbox_demo.py")
-    policy = f'  <meta http-equiv="Content-Security-Policy" content="{CSP}">\n  <meta name="description" content="Paste a bill and see if the bank account, the sender or the price changed. It runs in your browser and sends nothing.">\n  <meta name="theme-color" content="#14161b">\n  <link rel="canonical" href="{SITE}try.html">\n'
+    policy = f'  <meta http-equiv="Content-Security-Policy" content="{CSP}">\n  <meta name="description" content="Paste a bill and see if the bank account, the sender or the price changed. It runs in your browser and sends nothing.">\n  <meta name="theme-color" content="#14161b">\n  <link rel="canonical" href="{SITE}try.html">\n' + "".join(f'  <meta {k} content="{v}">\n' for k, v in (
+        ('property="og:type"', "website"), ('property="og:title"', "Is this bill real? Check it here"), ('property="og:description"', "Paste a bill and see if the bank account, the sender or the price changed. Nothing you paste is sent."),
+        ('property="og:url"', SITE + "try.html"), ('property="og:image"', SITE + "preview-try.jpg"), ('property="og:image:width"', "1200"), ('property="og:image:height"', "630"), ('name="twitter:card"', "summary_large_image")))
     (out / "try.html").write_text(own.replace('  <link rel="icon"', policy + '  <link rel="icon"'), encoding="utf-8", newline="\n")
-    shutil.copyfile(ROOT / "web" / "inbox-demo" / "preview.jpg", out / "preview.jpg")
+    for name in ("preview.jpg", "preview-try.jpg"):
+        shutil.copyfile(ROOT / "web" / "inbox-demo" / name, out / name)
     page = (ROOT / "web" / "report.html").read_text(encoding="utf-8")
     first = '  <script src="static/film.js"></script>\n'
     if page.count(first) != 1 or page.count('  <link rel="icon"') != 1 or page.count(BAR) != 1 or page.count("<body>\n") != 1 or page.count("  </main>\n") != 1 or '"/' in page:

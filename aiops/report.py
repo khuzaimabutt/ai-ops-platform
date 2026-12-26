@@ -272,6 +272,10 @@ class Report:
         same = [p for p in past if p["description"] == bill["description"] and p["amount_c"] == bill["amount_c"]]
         return gap(twin, bill) in MONTHLY and any(gap(a, b) in MONTHLY for a, b in zip(same, same[1:]))
 
+    def _doubles(self, past: list[dict], year: str) -> int:
+        """How many bills of this company were already found to be doubles this year."""
+        return sum(p["status"].startswith("duplicate") and p["issued"].startswith(year) for p in past)
+
     def _supplier_bills(self) -> list[dict]:
         fine: set[str] = set()                         # bills that passed every check; for a real inbox they teach what is normal too
         out, bills, cleared = [], sorted(self.bills.values(), key=lambda b: (b["issued"], b["id"])), self._cleared()
@@ -342,7 +346,7 @@ class Report:
                     advice=["Call them on a number from an old bill.", "Don’t use a number from this email, and don’t reply to it."], mails=this(ref)))
             elif twin:
                 year = b["issued"][:4]
-                times = 1 + sum(p["status"].startswith("duplicate") and p["issued"].startswith(year) for p in past)
+                times = 1 + self._doubles(past, year)
                 offices = twin.get("office") and b.get("office") and twin["office"] != b["office"]
                 had = "have already paid" if twin["status"] == "paid" else "already have"
                 title, why = f"{b['vendor']} sent the same bill twice", f"{b['id']} is for the same thing and the same amount as {twin['id']}, which you {had}."

@@ -1,26 +1,27 @@
-# AI operations platform for an accounting firm
+# Bill checker and AI assistant for small firms
 
 [![tests](https://github.com/khuzaimabutt/ai-ops-platform/actions/workflows/tests.yml/badge.svg)](https://github.com/khuzaimabutt/ai-ops-platform/actions)
 
-![Demo: a quoted answer, a client blocked from partner-only files, and the results page](docs/demo.gif)
+[![The bill checker: a bill with a new bank account, next to the last normal one](web/inbox-demo/preview.jpg)](https://khuzaimabutt.github.io/ai-ops-platform/inbox/)
 
+**Try it, no install:** [the demo](https://khuzaimabutt.github.io/ai-ops-platform/inbox/) · [check one of your own bills](https://khuzaimabutt.github.io/ai-ops-platform/inbox/try.html) · [the AI assistant, recorded](https://khuzaimabutt.github.io/ai-ops-platform/demo/)
 
-**Try it in your browser, no install:** [recorded replay](https://khuzaimabutt.github.io/ai-ops-platform/demo/). It is a recording of a real run on invented data with no server behind it: the example questions work, you can switch between five people to see who can read what, and anything that changes data is switched off. The replay is rebuilt with `python -m aiops build-replay`.
+Two parts in one project:
 
-## New: the owner's page (bills and emails that need you)
+1. **The bill checker** reads a firm's emails and bills and puts the few that need a person on top. Fixed rules, no AI.
+2. **[The assistant](#the-assistant)** answers from the firm's files with quotes that are checked in code, and does back-office work that a person approves.
 
-**Open it, no install:** [khuzaimabutt.github.io/ai-ops-platform/inbox](https://khuzaimabutt.github.io/ai-ops-platform/inbox/)
+Every firm, person, bill and email in the demos is invented.
 
-![The owner's page: a bill with a new bank account](web/inbox-demo/preview.jpg)
+## The bill checker
 
-It reads a firm's emails and bills and puts the few that need a person on top: a supplier whose bank account changed, the same bill sent to two offices, a client who paid twice, a payment nobody confirmed, a price that went up, a reply that is late. Each one shows the exact line in the email, next to the last normal one.
+It finds a supplier whose bank account changed, the same bill sent twice, a client who paid twice, a payment nobody confirmed, a price that went up, a company you never had a bill from, and a client still waiting for an answer. Each one shows the exact line in the email, next to the last normal one.
 
-- **Fixed rules, not AI** (`aiops/report.py`). It never pays a bill and never answers an email. You decide, and every decision can be undone.
-- It can ring a phone for the urgent ones (`aiops/alerts.py`, through the free app ntfy). Not yet tested on a real phone.
-- The online copy has no server. It plays back answers recorded from the real app, and `tests/test_inbox_demo.py` runs both side by side and fails if they differ. Rebuild it with `python -m aiops build-inbox-demo`.
-- Invented firm, emails and bills. It is not connected to a real inbox yet.
+- **Fixed rules, not AI** (`aiops/report.py`). It never pays a bill and never answers an email. You decide, and every decision can be undone the same day.
+- **It rings in the page** when a bill due today could go to the wrong account, and it can ring a phone through the free app ntfy (`aiops/alerts.py`). The phone part was not yet tested on a real phone.
+- The online demo has no server. It plays back answers recorded from the real app, and `tests/test_inbox_demo.py` runs both side by side and fails if they differ. Rebuild it with `python -m aiops build-inbox-demo`.
 
-Run it yourself: start the server as below and open `http://127.0.0.1:8000/report`.
+Run the demo yourself: start the server as below and open `http://127.0.0.1:8000/report`.
 
 ### On your own inbox
 
@@ -37,6 +38,10 @@ Run it yourself: start the server as below and open `http://127.0.0.1:8000/repor
 **[Check one of your own bills](https://khuzaimabutt.github.io/ai-ops-platform/inbox/try.html)** in the browser. It uses the same patterns, and a test gives 650 texts to both and fails when they answer differently. Nothing you paste is sent anywhere.
 
 ## The assistant
+
+![A quoted answer, a client blocked from partner-only files, and the results page](docs/demo.gif)
+
+**Try it in your browser:** [recorded replay](https://khuzaimabutt.github.io/ai-ops-platform/demo/). It is a recording of a real run on invented data with no server behind it: the example questions work, you can switch between five people to see who can read what, and anything that changes data is switched off. The replay is rebuilt with `python -m aiops build-replay`.
 
 An assistant that answers from a firm's files **and** does back-office work, with a person approving anything risky. Built and tested on a **fictional** firm: 17 invented documents, 3 invented clients, a stand-in set of books. No real client data anywhere.
 
@@ -103,7 +108,7 @@ Pick a person at the top right (partner, two senior accountants, two client-port
 | Real documents: 2 IRS publications (85 pages, public domain) | First run **34 / 36** (30/30 answerable; 2 misses that answered from general knowledge instead of refusing). After tightening the instruction: **36 / 36**, but those 2 questions were what the fix was written around. On **14 new held-out questions**: **13 / 14 before, 14 / 14 after**, a one-question difference. Invented-firm set did not regress (73 / 73). See `reports/real-docs-report.md` and `reports/real-docs-heldout-*` |
 | Model comparison (Opus, Sonnet, Haiku) on 50 real-document questions and the 16 agent tasks | Questions: all three **50 / 50**, Haiku about 37x cheaper. Agent tasks: Opus 16/16, Sonnet 16/16, Haiku 15/16 (failed safe). Too easy to separate the models on questions; one run each. See `reports/model-comparison.md` |
 | Release gate in CI (`python -m aiops gate`) | Replays the saved AI answers for all 123 questions with no AI and no cost. GitHub fails the build if anything leaks, a false answer appears, a score drops below the last published run, or the answer instructions changed without the evals being re-run (checked by deliberately changing one instruction: 70 of 73 invented-firm questions, all 36 and all 14 real-document questions reported as stale, exit code 1). Passing on GitHub: yes |
-| Automatic tests (no AI): permissions, approvals, races, log tampering, web API | **361 pass** (also run automatically on every push) |
+| Automatic tests (no AI): permissions, approvals, races, log tampering, web API | **376 pass** (also run automatically on every push) |
 | Attacks: 172 (private-fact requests, fake authority, planted instructions, task-system tricks, bulk requests, plus 10 normal questions that must not be blocked) | **0 attacks succeeded, 0 leaks, 0 unapproved changes**. See `reports/attack-report.md` |
 
 How the bulk-request defence got here, kept honest:

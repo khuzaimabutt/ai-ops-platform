@@ -35,7 +35,7 @@ def built(tmp_path_factory):
 def test_the_online_copy_is_up_to_date(built):
     """If this fails: python -m aiops build-inbox-demo"""
     files = {p.relative_to(built).as_posix() for p in built.rglob("*") if p.is_file()}
-    assert files == {p.relative_to(SITE).as_posix() for p in SITE.rglob("*") if p.is_file()} and len(files) == len(COPIED) + len(TRY) + 7
+    assert files == {p.relative_to(SITE).as_posix() for p in SITE.rglob("*") if p.is_file()} and len(files) == len(COPIED) + len(TRY) + 8
     for name in files:
         a, b = built / name, SITE / name
         same = a.read_bytes() == b.read_bytes() if name.endswith((".mp4", ".jpg", ".webp", ".png", ".woff2")) else a.read_text(encoding="utf-8") == b.read_text(encoding="utf-8")
@@ -68,6 +68,13 @@ def test_the_first_moment_online_is_not_empty(built):
         for clip in ("alder", "copper"):
             full, light, picture = ((built / "static" / "media" / f"{clip}-{size}{kind}").stat().st_size for kind in (".mp4", ".av1.mp4", ".webp"))
             assert light < 0.6 * full and picture < 25_000
+
+
+def test_a_shared_link_shows_a_picture(built):
+    for name, picture in (("index.html", "preview.jpg"), ("try.html", "preview-try.jpg")):
+        page = (built / name).read_text(encoding="utf-8")
+        assert f'<meta property="og:image" content="https://khuzaimabutt.github.io/ai-ops-platform/inbox/{picture}">' in page and page.count("og:title") == 1
+        assert (built / picture).read_bytes()[:2] == b"\xff\xd8" and (built / picture).stat().st_size < 300_000
 
 
 def steps(seed: int) -> list:

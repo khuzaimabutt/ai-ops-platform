@@ -151,6 +151,23 @@ class Vendors:
 
 
 # ---------- the report ----------
+def by_day(text: str, sent: date) -> date | None:
+    """When they need it. "Before Friday" is the first Friday after the day it was written, and "by January 4" in a December email is next year.
+    "Next Friday" is left alone, because people mean different days by it."""
+    named_day = by_date(text, sent.year)
+    if named_day:
+        return named_day if named_day >= sent - timedelta(days=60) else by_date(text, sent.year + 1)
+    found = SOON.search(text)
+    if not found:
+        return None
+    word = found.group(1).lower()
+    return sent + timedelta(days=0 if word in ("today", "tonight") else 1 if word == "tomorrow" else (DAYS.index(word) - sent.weekday() - 1) % 7 + 1)
+
+
+OUR_BILL = re.compile(r"\b(?:I|we)\b(?:[^.?!\n]|\.(?=\d)){0,40}\b(?:overcharged|(?:charged|billed|paid) twice)\b|\b(?:you|your)\b(?:[^.?!\n]|\.(?=\d)){0,40}\b(?:overcharged|(?:charged|billed) (?:me|us) twice)\b"
+                      r"|\b(?:invoice|bill|amount|total)\b(?:[^.?!\n]|\.(?=\d)){0,60}\b(?:is|was|looks?|seems?)\b(?:[^.?!\n]|\.(?=\d)){0,20}\b(?:wrong|incorrect|not (?:right|correct)|a mistake|too high)\b", re.I)      # a client about a bill the owner sent them
+DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+SOON = re.compile(rf"\b(?:by|before|until|no later than)\s+(?:the end of\s+)?(?:this\s+)?(today|tonight|tomorrow|{'|'.join(DAYS)})\b", re.I)
 HOLDS = ("bank-changed", "new-company", "double-bill", "new-sender", "price-up")      # findings about one bill, where "done" means on hold
 NOT_A_NAME = set("payment payments deposit transfer from to incoming credit ach wire online mobile check cheque cash atm zelle faster bank received ref reference the and inc ltd llc interest payroll refund savings account direct sepa giro standing order invoice inv no".split())
 
@@ -191,7 +208,13 @@ class LiveReport(Report):
         self._sent, self._got = [m for m in mails if m["mine"]], [m for m in mails if not m["mine"]]
         self._inbox = {m["id"] for m in self._got}
         self.vendors, self.bills, self.vendor_of = Vendors(), {}, {}
+        self._wrote: dict[str, str] = {}               # everyone the owner has written to, and when that began
+        for s in self._sent:
+            for a in s["to_all"]:
+                self._wrote[a] = min(self._wrote.get(a, s["at"]), s["at"])
         for m in self._got:
+            if m["bill"] and not m["bill"]["banks"] and m["address"] not in self.vendors.by_address and self._wrote.get(m["address"], "9") < m["at"] and OUR_BILL.search(m["own"]):
+                m["bill"] = None                       # a client who writes about our bill did not send one
             b = m["bill"]
             if b and b["kind"] == "bill":
                 self._add_bill(m, b, start)
@@ -299,6 +322,17 @@ class LiveReport(Report):
     def _supplier_bills(self) -> list[dict]:
         return self._suppliers
 
+    def _doubles(self, past: list[dict], year: str) -> int:
+        """Only doubles the owner has confirmed by putting them on hold are counted."""
+        held = {r["key"] for r in self._holds().values()}
+        return sum(f"double-bill:{p['id']}" in held and p["issued"].startswith(year) for p in past)
+
+    def _wrote_again(self, m: dict) -> list[dict]:
+        """The newest email from the same address after this one, when it is not a bill itself."""
+        new = next((x for x in reversed(self._got) if x["address"] == m["address"] and x["at"] > m["at"] and not x["bill"] and not x["bulk"]), None)
+        said = sentences(new["own"]) if new else []
+        return [self._show(e, "They wrote again") for e in self._mail(new["id"], said[0])] if said else []
+
     def _with_bank(self, items: list[dict]) -> list[dict]:
         """A bill that needs a look, but the money has already left."""
         for i in items:
@@ -310,6 +344,9 @@ class LiveReport(Report):
                     i["advice"] = [f"It was already paid on {day}. Call your bank now.", "Then call them on a number from an old bill."]
                 elif i["kind"] == "duplicate" and i["bills"][0] in self._paid:
                     i["advice"] = ["You already paid both.", "Ask them to send one back."]
+            # An answer is only shown for harmless questions. When the account or the sender is in doubt, an answer by email proves nothing.
+            if i["kind"] in ("duplicate", "price") and (new := self._wrote_again(self.emails[self.bills[i["bills"][-1]]["email"]])):
+                i["mails"], i["label"], i["advice"] = i["mails"][:1] + new, f"{i['label']}, new email", [i["advice"][0], f"They wrote again on {new[0]['date']}."]
         return items
 
     def _line(self, x: dict, label: str, old: bool = False) -> dict:
@@ -392,29 +429,27 @@ class LiveReport(Report):
 
     def _waiting_replies(self) -> list[dict]:
         """People the owner has written to before, who asked something and got no answer."""
-        out, last = [], {}
-        wrote: dict[str, str] = {}
-        for s in self._sent:
-            for a in s["to_all"]:
-                wrote[a] = min(wrote.get(a, s["at"]), s["at"])
-        for m in self._got:
-            last[m["address"]] = m                      # only the newest email of each person
-        for m in last.values():
+        out, seen = [], set()
+        for m in reversed(self._got):                   # the newest question of each person, also when they wrote something else after it
+            if m["address"] in seen:
+                continue
             sent = date.fromisoformat(m["date"])
             waiting = (self.today - sent).days
-            if m["bulk"] or waiting > SHOWN_DAYS or wrote.get(m["address"], "9") >= m["at"] or m["bill"] or any(s["at"] > m["at"] and (m["address"] in s["to_all"] or m["msgid"] in s["refs"]) for s in self._sent):
+            if m["bulk"] or waiting > SHOWN_DAYS or self._wrote.get(m["address"], "9") >= m["at"] or m["bill"] or any(s["at"] > m["at"] and (m["address"] in s["to_all"] or m["msgid"] in s["refs"]) for s in self._sent):
                 continue
             said = sentences(m["own"])
-            complaint = next((s for s in said if _COMPLAINT.search(s)), None)
+            complaint = next((s for s in said if _COMPLAINT.search(s) or OUR_BILL.search(s)), None)
             ask = complaint or next((s for s in said if s.endswith("?") and len(s) > 12), None)
-            due = by_date(ask, sent.year) if ask else None
+            due = by_day(ask, sent) if ask else None
             if not ask or (waiting < REPLY_AFTER and not complaint and not due):
                 continue
+            seen.add(m["address"])
+            new = self._wrote_again(m)
             first = m["from"].split()[0] if "@" not in m["from"] else ""
             ref = self._mail(m["id"], ask)
             out.append(self._item(f"reply:{m['id']}", "reply", f"{m['from']} is waiting for a reply", f"“{ask}”", due, sent, 0, {"label": "I've replied", "does": [{"what": "This email", "before": "Waiting", "after": "Answered by you"}]},
-                                  who=m["from"], label="Waiting for a reply", headline="They are waiting for your reply", facts=[["They wrote", nice(sent)], ["They need it by", nice(due) if due else "No date"]],
-                                  advice=[f"{days(waiting)} without an answer." if waiting else "It came today.", "We found no reply to it in your sent mail."], mails=[self._show(e, "Their email") for e in ref],
+                                  who=m["from"], label="Waiting for a reply, new email" if new else "Waiting for a reply", headline="They are waiting for your reply", facts=[["They wrote", nice(sent)], ["They need it by", nice(due) if due else "No date"]],
+                                  advice=[f"{days(waiting)} without an answer." if waiting else "It came today.", f"They wrote again on {new[0]['date']}. Read that first." if new else "We found no reply to it in your sent mail."], mails=[self._show(e, "Their email") for e in ref] + new,
                                   second={"label": "No reply needed", "action": "dismiss", "note": "No reply needed"}, bar="This only marks it here. Write your answer in your own email.", emails=ref, complaint=bool(complaint),
                                   reply={"to": m["address"], "subject": f"Re: {m['subject']}", "body": f"Hi {first},".replace(" ,", ",") + "\n\nThank you for your email. I am looking into this and will get back to you" + (f" by {MONTHS[due.month - 1]} {due.day}" if due else " this week") + f".\n\n{self.signed}"}))
         return out
