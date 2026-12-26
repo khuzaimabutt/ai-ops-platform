@@ -35,7 +35,7 @@ def built(tmp_path_factory):
 def test_the_online_copy_is_up_to_date(built):
     """If this fails: python -m aiops build-inbox-demo"""
     files = {p.relative_to(built).as_posix() for p in built.rglob("*") if p.is_file()}
-    assert files == {p.relative_to(SITE).as_posix() for p in SITE.rglob("*") if p.is_file()} and len(files) == len(COPIED) + len(TRY) + 8
+    assert files == {p.relative_to(SITE).as_posix() for p in SITE.rglob("*") if p.is_file()} and len(files) == len(COPIED) + len(TRY) + 12
     for name in files:
         a, b = built / name, SITE / name
         same = a.read_bytes() == b.read_bytes() if name.endswith((".mp4", ".jpg", ".webp", ".png", ".woff2")) else a.read_text(encoding="utf-8") == b.read_text(encoding="utf-8")
@@ -75,6 +75,15 @@ def test_a_shared_link_shows_a_picture(built):
         page = (built / name).read_text(encoding="utf-8")
         assert f'<meta property="og:image" content="https://khuzaimabutt.github.io/ai-ops-platform/inbox/{picture}">' in page and page.count("og:title") == 1
         assert (built / picture).read_bytes()[:2] == b"\xff\xd8" and (built / picture).stat().st_size < 300_000
+
+
+def test_a_phone_can_keep_it_as_an_app(built):
+    app = json.loads((built / "app.webmanifest").read_text(encoding="utf-8"))
+    page = (built / "index.html").read_text(encoding="utf-8")
+    assert '<link rel="manifest" href="app.webmanifest">' in page and "manifest-src 'self'" in page and app["display"] == "standalone" and app["start_url"] == app["scope"] == "./"
+    for i in app["icons"]:
+        raw = (built / i["src"]).read_bytes()
+        assert raw[:8] == b"\x89PNG\r\n\x1a\n" and f"{int.from_bytes(raw[16:20])}x{int.from_bytes(raw[20:24])}" == i["sizes"]
 
 
 def steps(seed: int) -> list:

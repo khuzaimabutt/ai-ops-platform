@@ -18,7 +18,7 @@ async function api(path, body) {
   if (typeof offlineApi !== "undefined") return offlineApi(path, body);      // the free online copy has no server
   const r = await fetch(path, { headers, method: body ? "POST" : "GET", body: body ? JSON.stringify(body) : undefined });
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(data.detail || "Something went wrong. Please try again."), { status: r.status });
+  if (!r.ok) throw Object.assign(new Error(data.detail || "Something went wrong. Please try again."), { status: r.status, live: data.live });
   return data;
 }
 const memory = {                                           // some browsers block storage: then the page simply forgets
@@ -31,7 +31,19 @@ function toast(text) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { $("toast").hidden = true; }, 5000);
 }
 const guard = (fn) => async (...a) => { try { await fn(...a); } catch (e) { toast(e instanceof TypeError ? "No connection to the app. Check that it is running." : e.message); } };
-const copy = (text, done) => guard(async () => { await navigator.clipboard.writeText(text()); toast(done); });
+const copy = (text, done) => guard(async () => {
+  if (navigator.clipboard) await navigator.clipboard.writeText(text());
+  else {                                                   // a phone on the home Wi-Fi: browsers only offer the newer way on https
+    const box = el("textarea", { class: "copybox", "aria-hidden": "true" });
+    box.value = text();
+    ($("sheet").open ? $("sheet") : document.body).append(box);
+    box.select();
+    const ok = document.execCommand("copy");
+    box.remove();
+    if (!ok) throw new Error("This browser did not allow copying. Hold the text to copy it.");
+  }
+  toast(done);
+});
 const longDate = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 
 // ---------- the sheet: opens only when the owner asks for more ----------
@@ -299,7 +311,7 @@ $("reset").addEventListener("click", guard(async () => {
 $("morning").addEventListener("click", guard(async () => {
   const m = await api("/api/report/morning");
   sheet("Morning email", el("div", { class: "letter" }, el("dl", {}, el("dt", {}, "Subject"), el("dd", {}, m.subject)), el("div", { class: "body" }, m.body)),
-    el("p", { class: "legend" }, `This is a preview. ${demo ? "The demo is not connected to email, so it is" : "This app cannot send email, so it is"} never sent.`), el("br"));
+    typeof morningSend === "function" ? morningSend() : el("p", { class: "legend" }, `This is a preview. ${demo ? "The demo is not connected to email, so it is" : "This app cannot send email, so it is"} never sent.`), el("br"));
 }));
 
 // ---------- start ----------
@@ -331,7 +343,7 @@ async function start() {
     clearTimeout(slow);
     $("list").replaceChildren();
     $("case").replaceChildren(el("div", { class: "calm" }, el("h2", {}, e.status === 403 ? "This page is for the owner" : e.status === 401 ? "Please sign in first" : "The page could not load"),
-      e.status ? el("p", {}, el("a", { href: "/" }, "Go to the main page")) : el("p", {}, "Check that the app is running, then try again."), e.status ? "" : el("button", { class: "btn main", onclick: start }, "Try again")));
+      e.live ? el("p", {}, e.message) : e.status ? el("p", {}, el("a", { href: "/" }, "Go to the main page")) : el("p", {}, "Check that the app is running, then try again."), e.status ? "" : el("button", { class: "btn main", onclick: start }, "Try again")));
   }
   if (!film.active) document.documentElement.classList.remove("first");      // the film did not take over from its first picture
 }

@@ -22,7 +22,7 @@ from .server import create_app
 GRACE = {"X-Demo-User": "grace"}
 COPIED = ["report.css", "report.js", "film.js", "fonts/geist-latin.woff2", "fonts/OFL.txt", "icon.svg", "icon-180.png",
           *(f"media/{clip}-{size}{kind}" for clip in ("alder", "copper") for size in ("computer", "phone") for kind in (".mp4", ".av1.mp4", ".webp"))]
-CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"
+CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'"
 SITE = "https://khuzaimabutt.github.io/ai-ops-platform/inbox/"
 HEAD = f"""  <meta http-equiv="Content-Security-Policy" content="{CSP}">
   <meta name="description" content="A demo that checks bills and emails with fixed rules and shows the line that needs you. Invented data.">
@@ -36,10 +36,13 @@ HEAD = f"""  <meta http-equiv="Content-Security-Policy" content="{CSP}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#14161b">
   <link rel="canonical" href="{SITE}">
+  <link rel="manifest" href="app.webmanifest">
   <link rel="preload" href="static/media/alder-phone.webp" as="image" media="(max-width: 760px)">
   <link rel="preload" href="static/media/alder-computer.webp" as="image" media="(min-width: 761px)">
   <script src="static/first.js"></script>
 """
+APP = {"name": "Bill checker (demo)", "short_name": "Bill checker", "description": "Checks bills and emails with fixed rules. Invented data.", "id": "./", "start_url": "./", "scope": "./", "display": "standalone",
+       "background_color": "#b7c1cd", "theme_color": "#14161b", "icons": [{"src": f"icon-{n}.png", "sizes": f"{n.split('-')[-1]}x{n.split('-')[-1]}", "type": "image/png", "purpose": "maskable" if "full" in n else "any"} for n in ("192", "512", "full-512")]}      # so a phone can keep it on its home screen
 BAR = '<div class="demo" id="demo" hidden>'             # online it is always the demo, so its bar is there from the first moment
 OWN = '    <a class="own" href="try.html">Check one of your own bills</a>\n'      # the way to the other page
 NO_JS = "  <noscript><p>This page needs JavaScript. It runs in your browser and sends nothing.</p></noscript>\n"
@@ -126,7 +129,8 @@ def build(out: Path) -> None:
         ('property="og:type"', "website"), ('property="og:title"', "Is this bill real? Check it here"), ('property="og:description"', "Paste a bill and see if the bank account, the sender or the price changed. Nothing you paste is sent."),
         ('property="og:url"', SITE + "try.html"), ('property="og:image"', SITE + "preview-try.jpg"), ('property="og:image:width"', "1200"), ('property="og:image:height"', "630"), ('name="twitter:card"', "summary_large_image")))
     (out / "try.html").write_text(own.replace('  <link rel="icon"', policy + '  <link rel="icon"'), encoding="utf-8", newline="\n")
-    for name in ("preview.jpg", "preview-try.jpg"):
+    (out / "app.webmanifest").write_text(json.dumps(APP, indent=1), encoding="utf-8", newline="\n")
+    for name in ("preview.jpg", "preview-try.jpg", *(i["src"] for i in APP["icons"])):
         shutil.copyfile(ROOT / "web" / "inbox-demo" / name, out / name)
     page = (ROOT / "web" / "report.html").read_text(encoding="utf-8")
     first = '  <script src="static/film.js"></script>\n'

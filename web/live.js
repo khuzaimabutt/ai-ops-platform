@@ -49,7 +49,7 @@ function connectScreen(folder = false) {
       el("li", {}, "Type any name, press Create, and paste the 16 letters here."), el("li", {}, "You can delete that app password there at any time, and this app is locked out."))),
     folder ? outlook : null, problem, el("div", { class: "go" }, go, el("button", { class: "link", type: "button", onclick: () => connectScreen(!folder) }, folder ? "Connect a mail account instead" : "Outlook, or a folder of emails"), el("button", { class: "link", type: "button", onclick: () => send("/api/inbox/sample", {}) }, "Try it with made-up emails")));
   $("case").replaceChildren(el("div", { class: "calm" }, el("h2", { tabindex: "-1" }, folder ? "Read emails from a folder" : "Connect your inbox"),
-    el("p", {}, "It only reads. It cannot send, delete or pay anything, and your emails stay on this computer."), form));
+    el("p", {}, "It only reads. It cannot delete or pay anything, or write to anyone but you, and your emails stay on this computer."), form));
   owner.focus({ preventScroll: true });
 }
 
@@ -108,15 +108,66 @@ async function disconnect() {
   liveHead(); connectScreen();
   toast("Disconnected. The emails and the password were erased from this computer.");
 }
+
+// ---------- the morning email ----------
+function morningSend() {
+  const m = inbox.morning, problem = el("p", { class: "problem", role: "alert", hidden: !m.error }, m.error || "");
+  if (!m.can || inbox.on_phone) return el("p", { class: "legend" }, m.on ? `It is sent to ${m.to} every morning after 8.` : m.can ? "It is only shown here. You can have it sent to you from the computer." : "This is a preview. With a connected mail account, it can be sent to you every morning.");
+  const host = el("input", { id: "in-smtp", type: "text", value: m.host, autocomplete: "off", spellcheck: "false" });
+  const button = el("button", { class: "plain", "aria-label": m.on ? "Stop sending the morning email" : "Send me the morning email every day", onclick: async () => {
+    button.disabled = true; problem.hidden = true; const was = button.textContent; if (!m.on) button.textContent = "Sending…";
+    try {
+      inbox = await api("/api/inbox/morning", { on: !m.on, host: m.known || m.on ? "" : host.value.trim() });
+      box.replaceWith(morningSend());
+      toast(m.on ? "It is no longer sent." : `Sent. Look in ${m.to}. The next one comes tomorrow morning.`);
+    } catch (e) { problem.textContent = e instanceof TypeError ? "No connection to the app." : e.message; problem.hidden = false; button.disabled = false; button.textContent = was; }
+  } }, m.on ? "Turn off" : "Turn on");
+  const box = el("div", { class: "alerts" }, el("section", { class: "phone" }, el("header", {}, el("div", {}, el("b", {}, "Send it to me every morning"), el("small", {}, m.on ? `After 8 AM, to ${m.to}` : `Only to ${m.to}. The first one is sent as soon as you turn it on.`)), button),
+    m.known || m.on ? null : el("div", { class: "field" }, el("label", { for: "in-smtp" }, "Mail server for sending"), host), problem),
+    el("p", { class: "legend" }, "The computer has to be on. This is the only email the app can send."));
+  return box;
+}
+
+// ---------- the page on a phone ----------
+function drawCode(rows) {
+  const edge = 4, n = rows.length + edge * 2, c = el("canvas", { width: n * 8, height: n * 8, role: "img", "aria-label": "Code to scan with your phone" }), g = c.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.fillStyle = "#000";
+  rows.forEach((row, y) => [...row].forEach((v, x) => { if (v === "1") g.fillRect((x + edge) * 8, (y + edge) * 8, 8, 8); }));
+  return c;
+}
+const phoneSheet = guard(async () => phoneShow(await api("/api/phone")));
+function phoneShow(p) {
+  const problem = el("p", { class: "problem", role: "alert", hidden: true });
+  const act = (action, more = {}, done) => async () => { try { phoneShow(await api("/api/phone", { action, ...more })); if (done) toast(done); } catch (e) { problem.textContent = e instanceof TypeError ? "No connection to the app." : e.message; problem.hidden = false; } };
+  const code = p.code && el("div", { class: "scan" }, drawCode(p.code.rows), el("ol", {}, el("li", {}, "Put your phone on the same Wi-Fi as this computer."), el("li", {}, "Point its camera at this code and open the link."), el("li", {}, "If Windows asks about Python and networks, choose Private networks only."),
+    el("li", {}, `The code works once, for ${p.code.minutes} minutes.`)));
+  sheet("Open on your phone", el("div", { class: "letter" }, code || null,
+    p.on ? null : el("p", {}, "See the same page on your phone and decide from there, while this computer is on and both use the same Wi-Fi."),
+    p.on ? null : el("p", {}, "Only turn this on for a Wi-Fi you trust, like at home. The page is not encrypted on its way to the phone, so someone else on that Wi-Fi who knows how could read along."),
+    p.moved ? el("p", { class: "problem" }, "This computer has another address on the network now, so phones cannot open the page. Turn it on again and scan the new code.") : null, problem,
+    ...p.phones.map((x) => el("section", { class: "phone" }, el("header", {}, el("div", {}, el("b", {}, x.name), el("small", {}, `Can open the page since ${shortDate(x.since)}`)), el("button", { class: "plain", "aria-label": `Remove ${x.name}`, onclick: act("remove", { id: x.id }, "Removed. It cannot open the page any more.") }, "Remove")))),
+    el("div", { class: "go" }, p.on ? el("button", { class: p.code ? "btn" : "btn main", onclick: act("code") }, p.phones.length || !p.code ? "Add a phone" : "New code") : el("button", { class: "btn main", onclick: act("on") }, "Turn on and show the code"),
+      p.on ? el("button", { class: "btn", onclick: act("off", {}, "Turned off. Phones cannot open the page now.") }, "Turn off") : null)));
+  if (p.code) waitForPhone(p.phones.map((x) => x.id), document.querySelector(".scan"));
+}
+async function waitForPhone(had, shown) {
+  while (shown.isConnected && $("sheet").open) {
+    await wait(2000);
+    const now = await api("/api/phone").catch(() => null), fresh = now && now.phones.find((x) => !had.includes(x.id));
+    if (fresh && shown.isConnected && $("sheet").open) { phoneShow(now); return toast(`${fresh.name} can open the page now.`); }
+  }
+}
+
 const inboxSheet = guard(async () => {
   inbox = await api("/api/inbox"); liveHead();
   const erase = el("button", { class: "btn", onclick: () => { erase.replaceWith(el("button", { class: "btn main", onclick: guard(disconnect) }, "Yes, disconnect and erase everything")); } }, "Disconnect and erase");
   sheet("Your inbox", el("div", { class: "letter" }, el("dl", {}, el("dt", {}, "Reading"), el("dd", {}, inbox.sample ? "Made-up emails" : inbox.name), el("dt", {}, "Last checked"), el("dd", {}, inbox.checked_at ? clockText(inbox.checked_at) : "Not yet"),
-    el("dt", {}, "Found"), el("dd", {}, `${plural(inbox.emails, "email", "emails")}, ${plural(inbox.bills, "bill", "bills")} from ${plural(inbox.companies, "company", "companies")}`), el("dt", {}, "Kept in"), el("dd", {}, inbox.folder)),
-  inbox.error ? el("p", { class: "problem" }, inbox.error) : null, el("p", {}, "It checks for new email every minute while the app is running, and it only reads."),
-    el("section", { class: "phone" }, el("header", {}, el("div", {}, el("b", {}, "Your bank file"), el("small", {}, inbox.bank ? `${plural(inbox.bank.lines, "line", "lines")}, up to ${shortDate(inbox.bank.to)}` : "Finds double and missing payments")), el("button", { class: "plain", onclick: bankSheet }, inbox.bank ? "Open" : "Add"))),
-    inbox.autostart == null ? null : el("section", { class: "phone" }, el("header", {}, el("div", {}, el("b", {}, "Start with Windows"), el("small", {}, inbox.autostart ? "It checks your mail as soon as the computer is on" : "Now it only runs after you open it")), el("button", { class: "plain", "aria-label": inbox.autostart ? "Do not start with Windows" : "Start with Windows", onclick: guard(async () => { inbox = await api("/api/inbox/autostart", { on: !inbox.autostart }); inboxSheet(); }) }, inbox.autostart ? "Turn off" : "Turn on"))),
-  el("div", { class: "go" }, el("button", { class: "btn main", onclick: guard(async () => { await api("/api/inbox/check", {}); toast("Checking now."); $("sheet").close(); }) }, "Check now"), erase, el("button", { class: "link", onclick: guard(async () => { await api("/api/inbox/quit", {}); $("sheet").close(); toast("The app is closing. Open it again with the start file."); }) }, "Close the app"))));
+    el("dt", {}, "Found"), el("dd", {}, `${plural(inbox.emails, "email", "emails")}, ${plural(inbox.bills, "bill", "bills")} from ${plural(inbox.companies, "company", "companies")}`), ...(inbox.on_phone ? [] : [el("dt", {}, "Kept in"), el("dd", {}, inbox.folder)])),
+  inbox.error ? el("p", { class: "problem" }, inbox.error) : null, el("p", {}, inbox.on_phone ? "It checks for new email every minute while the computer is on. To change how it is connected, use the computer." : "It checks for new email every minute while the app is running, and it only reads."),
+    inbox.on_phone ? null : el("section", { class: "phone" }, el("header", {}, el("div", {}, el("b", {}, "Open on your phone"), el("small", {}, inbox.door ? (inbox.phones.length ? `${plural(inbox.phones.length, "phone", "phones")} can open this page on your Wi-Fi` : "On, but no phone was added yet") : "Look and decide from your phone, on the same Wi-Fi")), el("button", { class: "plain", onclick: phoneSheet }, inbox.door ? "Open" : "Set up"))),
+    inbox.on_phone ? null : el("section", { class: "phone" }, el("header", {}, el("div", {}, el("b", {}, "Your bank file"), el("small", {}, inbox.bank ? `${plural(inbox.bank.lines, "line", "lines")}, up to ${shortDate(inbox.bank.to)}` : "Finds double and missing payments")), el("button", { class: "plain", onclick: bankSheet }, inbox.bank ? "Open" : "Add"))),
+    inbox.autostart == null || inbox.on_phone ? null : el("section", { class: "phone" }, el("header", {}, el("div", {}, el("b", {}, "Start with Windows"), el("small", {}, inbox.autostart ? "It checks your mail as soon as the computer is on" : "Now it only runs after you open it")), el("button", { class: "plain", "aria-label": inbox.autostart ? "Do not start with Windows" : "Start with Windows", onclick: guard(async () => { inbox = await api("/api/inbox/autostart", { on: !inbox.autostart }); inboxSheet(); }) }, inbox.autostart ? "Turn off" : "Turn on"))),
+  el("div", { class: "go" }, el("button", { class: "btn main", onclick: guard(async () => { await api("/api/inbox/check", {}); toast("Checking now."); $("sheet").close(); }) }, "Check now"), ...(inbox.on_phone ? [] : [erase, el("button", { class: "link", onclick: guard(async () => { await api("/api/inbox/quit", {}); $("sheet").close(); toast("The app is closing. Open it again with the start file."); }) }, "Close the app")]))));
 });
 
 async function opened() {
@@ -130,7 +181,7 @@ async function follow() {
   for (;;) {
     await wait(5000);
     const before = inbox;
-    inbox = await api("/api/inbox").catch(() => ({ ...inbox, error: "The app is not running. Open it again with the start file." }));
+    inbox = await api("/api/inbox").catch(() => ({ ...inbox, error: inbox.on_phone ? "No connection to the computer. Check that it is on, and that this phone uses the same Wi-Fi." : "The app is not running. Open it again with the start file." }));
     liveHead();
     if (inbox.ready && before.ready && inbox.emails !== before.emails) {
       const known = new Set(view.items.map((i) => i.key));
@@ -147,6 +198,7 @@ async function startLive() {
   document.querySelector(".top nav").prepend(el("button", { id: "inbox", onclick: inboxSheet }, "Inbox"));
   inbox = await api("/api/inbox");
   liveHead();
+  if (!inbox.ready && inbox.on_phone) { side("Not connected yet"); return void $("case").replaceChildren(el("div", { class: "calm" }, el("h2", {}, "Connect your inbox on the computer first"), el("p", {}, "Then open this page again."))); }
   if (!inbox.connected) return connectScreen();
   if (!inbox.ready) return reading();
   return opened();

@@ -1,7 +1,8 @@
 """The owner's page on a real inbox, running on the owner's own computer.
 
 `python -m aiops live` starts it and opens the page. It reads the mail account (or a folder of saved emails), finds the bills in it, learns what
-is normal for each company from their earlier bills, and applies the same fixed rules as the demo. It never sends, deletes or pays anything.
+is normal for each company from their earlier bills, and applies the same fixed rules as the demo. It never deletes or pays anything, and the only
+thing it can send is the morning email, to the owner's own address, when they turn that on (`morning.py`). A phone can open the page (`phone.py`).
 Emails, decisions and settings stay in one folder on this computer (AIOPS_LIVE_DIR). The mail password is locked with the Windows account.
 """
 from __future__ import annotations
@@ -23,7 +24,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from .access import User
@@ -33,11 +34,13 @@ from .bankfile import EARLY, LATE, Bank, BankFileError, named, pair, steady
 from .billread import BILL, CHANGED, accounts, kind_of, sentence
 from .db import DB, usd
 from .mailbox import Folder, Imap, MailError, Store, host_for
+from .morning import Morning, deliver
+from .phone import Door, PhoneError, home_address
 from .report import _COMPLAINT, _INJECTION, MONTHS, PRICE_JUMP, Report, by_date, days, gap, letter, nice, sentences
 
 TEAMS = [{"id": "accounts", "name": "Accounts", "about": "Bills and payments", "kinds": ["bank", "duplicate", "check", "new", "price", "sender", "unread", "paid"]},
          {"id": "clients", "name": "Client team", "about": "Replies", "kinds": ["refund", "reply"]}]
-CHECK_SECONDS = 60
+CHECK_SECONDS, HELPER_SECONDS = 60, 20
 NOT_DUE_YET, NEW_FOR, REPLY_AFTER, SHOWN_DAYS = 30, 14, 2, 30
 PARA_MAX = 420
 FREE = {"gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "live.com", "msn.com", "yahoo.com", "ymail.com", "icloud.com", "me.com", "aol.com", "gmx.com", "proton.me", "protonmail.com", "zoho.com"}
@@ -69,15 +72,16 @@ class Settings:
     def __init__(self, folder: Path) -> None:
         self.folder = Path(folder)
         self.folder.mkdir(parents=True, exist_ok=True)
-        self.file, self.secret = self.folder / "settings.json", self.folder / "mail-password.bin"
+        self.file, self.secret, self._lock = self.folder / "settings.json", self.folder / "mail-password.bin", threading.Lock()
         try:
             self.values: dict = json.loads(self.file.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             self.values = {}
 
     def save(self, **values) -> None:
-        self.values.update(values)
-        self.file.write_text(json.dumps(self.values, indent=1), encoding="utf-8")
+        with self._lock:
+            self.values.update(values)
+            self.file.write_text(json.dumps(self.values, indent=1), encoding="utf-8")
 
     def keep_password(self, password: str) -> None:
         if sys.platform == "win32":
@@ -554,7 +558,8 @@ class Reader:
                 self.source.close()
             if values.get("address") != self.settings.values.get("address") or values.get("folder") != self.settings.values.get("folder"):
                 self.store.erase()
-                self.settings.values.pop("first_read", None)
+                for k in ("first_read", "morning", "morning_sent", "smtp"):
+                    self.settings.values.pop(k, None)
                 if self.settings.values.get("sample"):
                     self.report.bank.erase()            # made-up payments must not mix with real ones
             if password:
@@ -642,7 +647,7 @@ def page_key(folder: Path) -> str:
     return f.read_text(encoding="utf-8").strip()
 
 
-def create_live_app(folder: Path, key: str | None = None, clock=date.today, make_imap=Imap, background: bool = True, port: int = 8130) -> FastAPI:
+def create_live_app(folder: Path, key: str | None = None, clock=date.today, make_imap=Imap, background: bool = True, port: int = 8130, send=deliver, find=home_address) -> FastAPI:
     from .server import ALERT_CHECK_SECONDS, CSP, WEB, body, field, report_routes, run
 
     settings = Settings(folder)
@@ -653,6 +658,8 @@ def create_live_app(folder: Path, key: str | None = None, clock=date.today, make
     alerts = Alerts(report, audit, lambda who: Ntfy(settings.folder / f"ntfy-{who}.txt", os.environ.get("AIOPS_NTFY_SERVER") or "https://ntfy.sh"))
     reader = Reader(settings, store, report, alerts, make_imap)
     key = key or page_key(settings.folder)
+    door = Door(settings, port + 1, find)
+    morning = Morning(settings, report, audit, lambda: owner(), deliver=send)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -665,24 +672,39 @@ def create_live_app(folder: Path, key: str | None = None, clock=date.today, make
                         alerts.check()
                 except Exception as e:  # one bad check must not end all later alerts
                     print(f"Alert check failed: {type(e).__name__}: {e}", flush=True)
+        def helpers() -> None:
+            while not stop.wait(HELPER_SECONDS):
+                for job in (door.keep, lambda: morning.check(reader.ready and bool(reader.checked_at) and not reader.error)):
+                    try:
+                        job()
+                    except Exception as e:  # tried again next time
+                        print(f"A helper failed: {type(e).__name__}: {e}", flush=True)
         if background:
+            threading.Thread(target=helpers, name="helpers", daemon=True).start()
             threading.Thread(target=reader.run, name="reader", daemon=True).start()
             threading.Thread(target=watch, name="alerts", daemon=True).start()
         yield
         stop.set()
         reader.stop()
+        door.stop()
 
     app = FastAPI(title="Your inbox", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
-    app.state.reader, app.state.report, app.state.alerts, app.state.key = reader, report, alerts, key
+    app.state.reader, app.state.report, app.state.alerts, app.state.key, app.state.door, app.state.morning = reader, report, alerts, key, door, morning
+    door.app, door.tell = app, lambda link: setattr(alerts.phones["owner"], "page_url", link)      # so pressing the notification opens the page
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
-        path = request.url.path
-        if (request.headers.get("host") or "").split(":")[0] not in ("localhost", "127.0.0.1", "testserver"):
+        path, host = request.url.path, request.headers.get("host") or ""
+        request.state.phone = (request.scope.get("server") or ("", 0))[1] == door.port      # which of the two doors it came through, not what it says about itself
+        if request.state.phone:
+            no = door.refuse(request.method, path, host, request.cookies.get("inbox_phone", ""))
+            if no:
+                return JSONResponse({"detail": no[1], "live": True}, status_code=no[0], headers={"Cache-Control": "no-store"})
+        elif host.split(":")[0] not in ("localhost", "127.0.0.1", "testserver"):
             return JSONResponse({"error": "Unknown host"}, status_code=403)
         if request.method == "POST" and not (request.headers.get("content-type") or "").startswith("application/json"):
             return JSONResponse({"error": "JSON only"}, status_code=415)
-        if path.startswith("/api") and path != "/api/health" and not secrets.compare_digest(request.cookies.get("inbox_key", ""), key):
+        if not request.state.phone and path.startswith("/api") and path != "/api/health" and not secrets.compare_digest(request.cookies.get("inbox_key", ""), key):
             return JSONResponse({"detail": "Open the page with the start file, so only you can see it."}, status_code=401)
         response = await call_next(request)
         response.headers["Content-Security-Policy"] = CSP
@@ -728,9 +750,55 @@ def create_live_app(folder: Path, key: str | None = None, clock=date.today, make
     def mode():
         return {"mode": "live"}
 
+    def shown(request: Request) -> dict:
+        """What the page knows about the connection. A phone does not need the names of folders."""
+        return {**reader.view(), "morning": morning.view(), "phones": door.view()["phones"], "door": door.on, **({"on_phone": True, "folder": "", "thunderbird": None} if request.state.phone else {})}
+
     @app.get("/api/inbox")
-    def inbox():
-        return reader.view()
+    def inbox(request: Request):
+        return shown(request)
+
+    @app.post("/api/inbox/morning")
+    async def morning_email(request: Request):
+        d = await body(request)
+        host = field(d, "host", required=False).lower()
+        if not isinstance(d.get("on"), bool) or (host and not re.fullmatch(r"[a-z0-9.-]+\.[a-z0-9-]+", host)):
+            raise HTTPException(400, "Type the name of your mail server for sending, like smtp.yourcompany.com.")
+        await run_in_threadpool(mail, morning.turn, d["on"], host)
+        return shown(request)
+
+    @app.get("/api/phone")
+    def phone_view():
+        return door.view()
+
+    @app.post("/api/phone")
+    async def phone(request: Request):
+        d = await body(request)
+        action = field(d, "action")
+        if action not in ("on", "off", "code", "remove") or not reader.ready:
+            raise HTTPException(400, "Connect your inbox first." if not reader.ready else "Unknown action.")
+        try:
+            await run_in_threadpool({"on": door.open, "off": door.close, "code": lambda: None, "remove": lambda: door.remove(field(d, "id"))}[action])
+            if action != "code":
+                audit.log("owner", f"phone_page_{action}")
+            return {**door.view(), "code": door.code() if action in ("on", "code") else None}
+        except PhoneError as e:
+            raise HTTPException(400, str(e)) from None
+
+    @app.get("/pair")
+    def pair_page():
+        return FileResponse(WEB / "pair.html")
+
+    @app.post("/api/pair")
+    async def pair(request: Request):
+        try:
+            given = door.pair(field(await body(request), "code"), request.headers.get("user-agent") or "", report.today.isoformat())
+        except PhoneError as e:
+            raise HTTPException(400, str(e)) from None
+        audit.log("owner", "phone_page_added")
+        out = JSONResponse({"ok": True})
+        out.set_cookie("inbox_phone", given, max_age=90 * 86400, httponly=True, samesite="strict", path="/")
+        return out
 
     @app.post("/api/inbox/connect")
     async def connect(request: Request):
@@ -742,14 +810,14 @@ def create_live_app(folder: Path, key: str | None = None, clock=date.today, make
         if not re.fullmatch(r"[a-z0-9.-]+\.[a-z0-9-]+", host):
             raise HTTPException(400, "Type the name of your mail server, like imap.yourcompany.com.")
         await run_in_threadpool(mail, reader.connect, make_imap(address, password, host), password, source="imap", address=address, host=host, folder=None, sample=False, owner=field(d, "owner")[:60], firm=field(d, "firm", required=False)[:80])
-        return reader.view()
+        return shown(request)
 
     @app.post("/api/inbox/folder")
     async def saved(request: Request):
         d = await body(request)
         path, address = field(d, "folder").strip('"'), field(d, "address", required=False).lower()
         await run_in_threadpool(mail, reader.connect, Folder(path, {address} if address else set()), source="folder", folder=path, address=address or None, sample=False, owner=field(d, "owner")[:60], firm=field(d, "firm", required=False)[:80])
-        return reader.view()
+        return shown(request)
 
     @app.post("/api/inbox/sample")
     async def sample(request: Request):
@@ -760,12 +828,12 @@ def create_live_app(folder: Path, key: str | None = None, clock=date.today, make
         await run_in_threadpool(sample_mail.write, path, report.today)
         await run_in_threadpool(mail, reader.connect, Folder(str(path), {sample_mail.ME}), source="folder", folder=str(path), address=sample_mail.ME, sample=True, owner="Sam", firm="Bright Desk")
         await run_in_threadpool(add_bank, sample_mail.bank_file(report.today))
-        return reader.view()
+        return shown(request)
 
     @app.post("/api/inbox/check")
     async def check(request: Request):
         reader._kick.set()
-        return reader.view()
+        return shown(request)
 
     @app.post("/api/inbox/autostart")
     async def autostart(request: Request):
@@ -774,7 +842,7 @@ def create_live_app(folder: Path, key: str | None = None, clock=date.today, make
             raise HTTPException(400, "This only works on Windows.")
         await run_in_threadpool(set_autostart, on, settings.folder, port)
         audit.log("owner", "autostart_on" if on else "autostart_off")
-        return reader.view()
+        return shown(request)
 
     @app.post("/api/bank")
     async def bank_file(request: Request):
@@ -786,15 +854,15 @@ def create_live_app(folder: Path, key: str | None = None, clock=date.today, make
         except BankFileError as e:
             raise HTTPException(400, str(e)) from None
         audit.log("owner", "bank_file_added", "", {"new_lines": new})
-        return {**reader.view(), "new": new}
+        return {**shown(request), "new": new}
 
     @app.post("/api/bank/remove")
-    def bank_remove():
+    def bank_remove(request: Request):
         with reader.busy:
             report.bank.erase()
             report._fill()
         audit.log("owner", "bank_file_removed")
-        return reader.view()
+        return shown(request)
 
     @app.post("/api/inbox/quit")
     async def quit_app(request: Request):
@@ -806,8 +874,9 @@ def create_live_app(folder: Path, key: str | None = None, clock=date.today, make
 
     @app.post("/api/inbox/disconnect")
     async def disconnect(request: Request):
+        await run_in_threadpool(door.close)            # and the phones that were let in are forgotten with the settings
         await run_in_threadpool(reader.disconnect)
-        return reader.view()
+        return shown(request)
 
     report_routes(app, report, alerts, owner)
     app.mount("/static", StaticFiles(directory=WEB), name="static")

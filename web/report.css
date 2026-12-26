@@ -353,9 +353,18 @@ html.pre .top, html.pre .notes, html.pre .list > *, html.pre .file, html.pre .ma
 .problem, .calm .problem { color: var(--hotInk); font-weight: 600; }
 .calm progress { display: block; width: 100%; max-width: 560px; height: 10px; margin: 14px 0; accent-color: var(--hot); }
 .live .case > .calm { overflow: auto; }
+.phone .field { max-width: 360px; }
+.scan { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 24px; align-items: start; margin: 4px 0 18px; }
+.scan canvas { width: 232px; height: 232px; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.scan ol { padding-left: 20px; display: grid; gap: 8px; }
+.copybox { position: fixed; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; font-size: 16px; }
+.pairing main { max-width: 440px; margin: 0 auto; padding: 64px 24px; display: grid; gap: 18px; justify-items: start; }
+.pairing h1 { font-size: 30px; line-height: 1.12; font-weight: 600; letter-spacing: -.035em; text-wrap: balance; }
+.pairing .btn { width: 100%; }
 @media (max-width: 760px) {
   .connect .two { grid-template-columns: 1fr; }
   .live .case > .calm { overflow: visible; }
   .live .top nav { gap: 16px; }
+  .scan { grid-template-columns: minmax(0, 1fr); }
   .connect .go .btn, .letter .go .btn.main { order: -1; width: 100%; }
 }

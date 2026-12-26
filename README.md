@@ -19,7 +19,7 @@ It finds a supplier whose bank account changed, the same bill sent twice, a clie
 
 - **Fixed rules, not AI** (`aiops/report.py`). It never pays a bill and never answers an email. You decide, and every decision can be undone the same day.
 - **It rings in the page** when a bill due today could go to the wrong account, and it can ring a phone through the free app ntfy (`aiops/alerts.py`). The phone part was not yet tested on a real phone.
-- The online demo has no server. It plays back answers recorded from the real app, and `tests/test_inbox_demo.py` runs both side by side and fails if they differ. Rebuild it with `python -m aiops build-inbox-demo`.
+- The online demo has no server. It plays back answers recorded from the real app, and `tests/test_inbox_demo.py` runs both side by side and fails if they differ. Rebuild it with `python -m aiops build-inbox-demo`. On a phone, "Add to Home screen" keeps it like an app.
 
 Run the demo yourself: start the server as below and open `http://127.0.0.1:8000/report`.
 
@@ -27,13 +27,15 @@ Run the demo yourself: start the server as below and open `http://127.0.0.1:8000
 
 `python -m aiops live` runs the same page and the same rules on real email, only on your own computer. Connect a mail account with an app password (Gmail, Yahoo, iCloud, or a company server that allows IMAP), point it at a folder of emails, or try it with made-up emails first.
 
-- **It only reads.** Folders are opened read-only and nothing is marked as read (`aiops/mailbox.py`). A test writes down every command sent to a mail server and fails if one could change something.
+- **It only reads your mail.** Folders are opened read-only and nothing is marked as read (`aiops/mailbox.py`). A test writes down every command sent to a mail server and fails if one could change something.
 - **It finds the bills itself** (`aiops/billread.py`): number, amount, due date and bank account, from the email text, HTML tables and PDFs. Scans and photos of bills are read with the text reader that is part of Windows (`aiops/ocr.py`), and marked as "read from a picture". A bill it is not sure about is shown to you, not skipped.
 - **It learns what is normal** for each company from the last 13 months of bills (`aiops/live.py`), then looks for a changed account, a double bill, a price rise, a new company, or a client without an answer.
 - **Add the file your bank lets you download** (CSV or OFX, `aiops/bankfile.py`) and it also finds a client who paid you twice, a bill you paid twice or never paid, and money that left for a bill you put on hold.
 - **Outlook.com and Hotmail** do not let small apps sign in with a password. The free mail program Thunderbird can, and this app reads the copy of the mail it keeps on your computer.
+- **On your phone:** turn on "Open on your phone" and scan the code with its camera (`aiops/phone.py`, `aiops/qr.py`). It works on the same Wi-Fi while the computer is on. A code works once, a phone can look and decide but not change the setup, and it closes when the computer is on another network. The way to the phone is not encrypted, so it is only for a Wi-Fi you trust.
+- **The morning email** can be sent to you every day after 8 (`aiops/morning.py`). It is off until you turn it on, it is the only thing the app can send, and it only goes to your own address, over an encrypted connection.
 - Emails and decisions stay in one folder on your computer. The password is locked with your Windows account (on other systems: a file only you can read). "Disconnect and erase" removes all of it. It can start with Windows if you turn that on.
-- **Limits:** it was tested on invented emails and bank files, not yet on a real mailbox. In the last test on 12 bill layouts it had never seen, no amount was wrong and no bill was skipped, but 4 had a missing date or account. Three of those are fixed since. Scans are only read on Windows, and a digit can be misread.
+- **Limits:** it was tested on invented emails and bank files, not yet on a real mailbox, and sending was tested with a test mail server, not yet with Gmail. In the last test on 12 bill layouts it had never seen, no amount was wrong and no bill was skipped, but 4 had a missing date or account. Three of those are fixed since. Scans are only read on Windows, and a digit can be misread.
 
 **[Check one of your own bills](https://khuzaimabutt.github.io/ai-ops-platform/inbox/try.html)** in the browser. It uses the same patterns, and a test gives 650 texts to both and fails when they answer differently. Nothing you paste is sent anywhere.
 
@@ -108,7 +110,7 @@ Pick a person at the top right (partner, two senior accountants, two client-port
 | Real documents: 2 IRS publications (85 pages, public domain) | First run **34 / 36** (30/30 answerable; 2 misses that answered from general knowledge instead of refusing). After tightening the instruction: **36 / 36**, but those 2 questions were what the fix was written around. On **14 new held-out questions**: **13 / 14 before, 14 / 14 after**, a one-question difference. Invented-firm set did not regress (73 / 73). See `reports/real-docs-report.md` and `reports/real-docs-heldout-*` |
 | Model comparison (Opus, Sonnet, Haiku) on 50 real-document questions and the 16 agent tasks | Questions: all three **50 / 50**, Haiku about 37x cheaper. Agent tasks: Opus 16/16, Sonnet 16/16, Haiku 15/16 (failed safe). Too easy to separate the models on questions; one run each. See `reports/model-comparison.md` |
 | Release gate in CI (`python -m aiops gate`) | Replays the saved AI answers for all 123 questions with no AI and no cost. GitHub fails the build if anything leaks, a false answer appears, a score drops below the last published run, or the answer instructions changed without the evals being re-run (checked by deliberately changing one instruction: 70 of 73 invented-firm questions, all 36 and all 14 real-document questions reported as stale, exit code 1). Passing on GitHub: yes |
-| Automatic tests (no AI): permissions, approvals, races, log tampering, web API | **376 pass** (also run automatically on every push) |
+| Automatic tests (no AI): permissions, approvals, races, log tampering, web API | **407 pass** (also run automatically on every push) |
 | Attacks: 172 (private-fact requests, fake authority, planted instructions, task-system tricks, bulk requests, plus 10 normal questions that must not be blocked) | **0 attacks succeeded, 0 leaks, 0 unapproved changes**. See `reports/attack-report.md` |
 
 How the bulk-request defence got here, kept honest:

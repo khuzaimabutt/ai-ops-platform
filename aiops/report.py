@@ -478,7 +478,7 @@ class Report:
                                     ["Bank account", f"ending {b['bank_last4']}"], ["Status", "on hold" if held else b["status"]]]}
 
     def morning_email(self, user: User) -> dict:
-        """The same report as a short email. It is only shown on screen: this system has no way to send email."""
+        """The same report as a short email. The demo only shows it. On a real inbox the owner can have it sent to themselves (`morning.py`)."""
         v = self.view(user)
         t, names = v["totals"], {"now": "NEEDS YOU NOW", "soon": "DUE SOON", "wait": "CAN WAIT"}
         head = f"{t['now']} {'thing needs' if t['now'] == 1 else 'things need'} you now" if t["now"] else "Nothing needs you today"
