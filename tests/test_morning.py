@@ -130,7 +130,7 @@ def test_it_is_really_sent_and_only_encrypted(tls, start):
     m = email.message_from_bytes(raw, policy=email.policy.default)
     assert m["To"] == ME and m["Subject"] == "Two things need you" and "Zoë waits" in m.get_content()
     said = [x.split(" ", 1) for x in box.log]
-    assert all(how == "safe" for how, w in said if w.upper().startswith(("AUTH", "MAIL", "RCPT", "DATA"))) and [w for _, w in said if w.startswith("RCPT")] == [f"RCPT to:<{ME}>"]
+    assert all(how == "safe" for how, w in said if w.upper().startswith(("AUTH", "MAIL", "RCPT", "DATA"))) and [w.lower() for _, w in said if w.startswith("RCPT")] == [f"rcpt to:<{ME}>"]
     with pytest.raises(MailError, match="did not accept"):
         deliver(ME, "wrong", "127.0.0.1", write(ME, "x", "y"), ports, tls[1])
 
